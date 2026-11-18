@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use App\Models\WaterMeter;
 
 /**
  * Controller untuk registrasi pengguna baru.
@@ -66,6 +67,13 @@ class RegisterController extends Controller
             'role'        => 'masyarakat',
             'status'      => 'active',
             'customer_id' => $customerId,
+        ]);
+        
+        WaterMeter::create([
+            'user_id'      => $user->id,
+            'meter_number' => 'MTR-' . str_pad($user->id, 5, '0', STR_PAD_LEFT), // Otomatis buat nomor meter unik
+            'area_id'      => 1, // Sesuaikan dengan ID area default yang ada di database kamu
+            'status'       => 'active',
         ]);
 
         Auth::login($user);
