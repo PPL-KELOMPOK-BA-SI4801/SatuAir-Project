@@ -16,7 +16,6 @@ class BillController extends Controller
         abort_unless($user->role === 'masyarakat', 403);
 
         $query = WaterBill::where('user_id', $user->id)
-            ->where('status', 'unpaid')
             ->with(['payment', 'waterMeter']);
 
         // Filter berdasarkan tahun

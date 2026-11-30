@@ -258,6 +258,10 @@
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800">Pembayaran sudah dikirim. Menunggu konfirmasi bendahara.</div>
         @elseif($payment->status === 'verified')
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Pembayaran telah dikonfirmasi.</div>
+        @elseif($payment->status === 'cancelled')
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm font-semibold text-gray-700">Pembayaran ini telah dibatalkan. Anda dapat memilih metode lain dari detail tagihan.</div>
+        @elseif($payment->status === 'rejected')
+            <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">Pembayaran ini ditolak. Silakan periksa detail tagihan untuk mencoba kembali.</div>
         @endif
 
         <a href="{{ route('masyarakat.bills.show', $payment->water_bill_id) }}" class="block text-center text-xs font-semibold text-slate-500 hover:text-slate-800 transition py-1">

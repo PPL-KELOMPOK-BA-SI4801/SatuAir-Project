@@ -115,7 +115,13 @@
                         <span class="font-bold text-[#12345A]">Informasi Pembayaran Terakhir</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold
                             {{ $bill->payment->status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                            {{ $bill->payment->status === 'verified' ? 'Pembayaran Dikonfirmasi' : ($bill->payment->paid_at ? 'Menunggu Konfirmasi Bendahara' : 'Menunggu Pembayaran') }}
+                            {{ match(true) {
+                                $bill->payment->status === 'verified' => 'Pembayaran Dikonfirmasi',
+                                $bill->payment->status === 'cancelled' => 'Pembayaran Dibatalkan',
+                                $bill->payment->status === 'rejected' => 'Pembayaran Ditolak',
+                                (bool) $bill->payment->paid_at => 'Menunggu Konfirmasi Bendahara',
+                                default => 'Menunggu Pembayaran',
+                            } }}
                         </span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-gray-600">
