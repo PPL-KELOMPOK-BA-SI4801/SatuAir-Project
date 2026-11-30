@@ -106,8 +106,10 @@ class UserController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'regex:/^[0-9+\-\s()]+$/', 'min:8', 'max:30'],
             'address' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka.',
         ]);
     }
 

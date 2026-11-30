@@ -68,15 +68,18 @@
                 <div class="grid">
                     <div class="field">
                         <label for="name">Nama lengkap</label>
-                        <input id="name" name="name" value="{{ old('name', $customer->name) }}" @disabled(!$editable) required maxlength="255" autocomplete="name">
+                        <input dusk="field-name" id="name" name="name" value="{{ old('name', $customer->name) }}" @disabled(!$editable) required maxlength="255" autocomplete="name">
                     </div>
                     <div class="field">
                         <label for="email">Email</label>
-                        <input id="email" name="email" type="email" value="{{ old('email', $customer->email) }}" @disabled(!$editable) required maxlength="255" autocomplete="email">
+                        <input dusk="field-email" id="email" name="email" type="email" value="{{ old('email', $customer->email) }}" @disabled(!$editable) required maxlength="255" autocomplete="email">
                     </div>
                     <div class="field">
                         <label for="phone">Nomor telepon</label>
-                        <input id="phone" name="phone" type="tel" value="{{ old('phone', $customer->phone) }}" @disabled(!$editable) maxlength="30" autocomplete="tel">
+                        <input dusk="field-phone" id="phone" name="phone" type="tel" value="{{ old('phone', $customer->phone) }}" @disabled(!$editable) maxlength="30" autocomplete="tel">
+                        @error('phone')
+                            <p dusk="error-phone" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="field">
                         <label>ID pelanggan</label>
@@ -85,7 +88,7 @@
                     </div>
                     <div class="field full">
                         <label for="address">Alamat</label>
-                        <textarea id="address" name="address" @disabled(!$editable) maxlength="1000" autocomplete="street-address">{{ old('address', $customer->address) }}</textarea>
+                        <textarea dusk="field-address" id="address" name="address" @disabled(!$editable) maxlength="1000" autocomplete="street-address">{{ old('address', $customer->address) }}</textarea>
                     </div>
                 </div>
                 <div class="actions">
@@ -93,12 +96,12 @@
                         @if($ownProfile ?? false)
                             <a class="button secondary" href="{{ route('bendahara.dashboard') }}">Batal</a>
                         @else
-                            <a class="button secondary" href="{{ route('bendahara.pengguna.show', $customer) }}">Batal</a>
+                            <a dusk="btn-batal" class="button secondary" href="{{ route('bendahara.pengguna.show', $customer) }}">Batal</a>
                         @endif
-                        <button class="button" type="submit">Simpan Perubahan</button>
+                        <button dusk="btn-simpan" class="button" type="submit">Simpan Perubahan</button>
                     @else
                         <a class="button secondary" href="{{ route('bendahara.pengguna.index') }}">Kembali</a>
-                        <a class="button" href="{{ route('bendahara.pengguna.profile.edit', $customer) }}">Edit Data Pelanggan</a>
+                        <a dusk="btn-edit" class="button" href="{{ route('bendahara.pengguna.profile.edit', $customer) }}">Edit Data Pelanggan</a>
                     @endif
                 </div>
             @if($editable)</form>@endif

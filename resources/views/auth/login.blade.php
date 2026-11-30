@@ -44,7 +44,7 @@
             {{-- Segmented Role Selector --}}
             <div class="mb-6">
                 <div class="grid grid-cols-3 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-                    <button type="button"
+                    <button dusk="login-role-masyarakat" type="button"
                             @click="activeTab = 'masyarakat'; document.getElementById('role_field').value = 'masyarakat'"
                             :class="activeTab === 'masyarakat' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'"
                             class="py-2.5 px-3 rounded-lg text-xs sm:text-sm transition-all duration-200 text-center flex items-center justify-center gap-1.5 cursor-pointer">
@@ -58,7 +58,7 @@
                         <span>Petugas</span>
                     </button>
 
-                    <button type="button"
+                    <button dusk="login-role-bendahara" type="button"
                             @click="activeTab = 'bendahara'; document.getElementById('role_field').value = 'bendahara'"
                             :class="activeTab === 'bendahara' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'"
                             class="py-2.5 px-3 rounded-lg text-xs sm:text-sm transition-all duration-200 text-center flex items-center justify-center gap-1.5 cursor-pointer">
