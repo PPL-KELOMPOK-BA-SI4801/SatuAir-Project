@@ -8,8 +8,8 @@ use Tests\DuskTestCase;
 
 class MeterReadingTest extends DuskTestCase
 {
-    private string $email = 'yuka@gmail.com';
-    private string $password = '12345678';
+    private string $email = 'petugas@gmail.com';
+    private string $password = 'password123';
 
     private string $fotoPath;
     private int $delay = 1500; 
