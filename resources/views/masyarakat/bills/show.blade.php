@@ -34,18 +34,18 @@
                 @php
                     $paymentAwaitingConfirmation = $bill->payment?->status === 'pending' && $bill->payment?->paid_at;
                     $paymentAwaitingSubmission = $bill->payment?->status === 'pending' && !$bill->payment?->paid_at;
-                    $badgeBg = $paymentAwaitingConfirmation ? 'bg-blue-500 text-white' : match($bill->status) {
+                    $badgeBg = $bill->payment?->status === 'rejected' ? 'bg-rose-500 text-white' : ($paymentAwaitingConfirmation ? 'bg-blue-500 text-white' : match($bill->status) {
                         'paid' => 'bg-emerald-500 text-white',
                         'unpaid' => 'bg-amber-400 text-slate-900',
                         'overdue' => 'bg-rose-500 text-white',
                         default => 'bg-white/20 text-white',
-                    };
-                    $statusLabel = $paymentAwaitingConfirmation ? 'MENUNGGU KONFIRMASI' : ($paymentAwaitingSubmission ? 'MENUNGGU PEMBAYARAN' : match($bill->status) {
+                    });
+                    $statusLabel = $bill->payment?->status === 'rejected' ? 'PEMBAYARAN DITOLAK' : ($paymentAwaitingConfirmation ? 'MENUNGGU KONFIRMASI' : ($paymentAwaitingSubmission ? 'MENUNGGU PEMBAYARAN' : match($bill->status) {
                         'paid' => 'LUNAS',
                         'unpaid' => 'MENUNGGU PEMBAYARAN',
                         'overdue' => 'JATUH TEMPO',
                         default => strtoupper($bill->status),
-                    });
+                    }));
                 @endphp
                 <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-black tracking-wider {{ $badgeBg }}">
                     {{ $statusLabel }}
@@ -115,7 +115,7 @@
                         <span class="font-bold text-[#12345A]">Informasi Pembayaran Terakhir</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold
                             {{ $bill->payment->status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                            {{ $bill->payment->status === 'verified' ? 'Pembayaran Dikonfirmasi' : ($bill->payment->paid_at ? 'Menunggu Konfirmasi Bendahara' : 'Menunggu Pembayaran') }}
+                            {{ match($bill->payment->status) {'verified' => 'Pembayaran Dikonfirmasi', 'rejected' => 'Pembayaran Ditolak', default => ($bill->payment->paid_at ? 'Menunggu Konfirmasi Bendahara' : 'Menunggu Pembayaran')} }}
                         </span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-gray-600">
@@ -136,6 +136,9 @@
                             <span class="font-bold text-gray-800">Rp {{ number_format($bill->payment->amount, 0, ',', '.') }}</span>
                         </div>
                     </div>
+                    @if($bill->payment->status === 'rejected' && $bill->payment->notes)
+                        <p class="rounded-lg bg-rose-50 px-3 py-2 text-rose-800">Alasan penolakan: {{ $bill->payment->notes }}</p>
+                    @endif
                 </div>
             @endif
 
