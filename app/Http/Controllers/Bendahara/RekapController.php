@@ -124,6 +124,27 @@ class RekapController extends Controller
             ];
         });
 
+        // Tampilkan juga warga terdaftar yang belum memiliki meter aktif.
+        // Mereka belum mempunyai tagihan, sehingga tidak diberi nominal buatan.
+        $wargaTanpaMeter = \App\Models\User::query()
+            ->where('role', 'masyarakat')
+            ->whereDoesntHave('waterMeters', fn ($query) => $query->where('status', 'active'))
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($user) => (object) [
+                'meter' => (object) ['user' => $user, 'meter_number' => null],
+                'bill' => null,
+                'reading' => null,
+                'latestReading' => null,
+                'previous' => null,
+                'current' => null,
+                'usage' => null,
+                'amount' => null,
+                'rate' => BillingService::DEFAULT_RATE_PER_M3,
+                'adminFee' => BillingService::DEFAULT_ADMIN_FEE,
+            ]);
+        $warga = $warga->concat($wargaTanpaMeter)->values();
+
         return view('bendahara.pembayaran', compact('warga', 'tahun', 'bulan', 'periode', 'years', 'activePeriod', 'billingPeriod', 'paymentId', 'selectedPayment', 'periodBillCount', 'allBillsPaid', 'canActivate', 'activeMeterCount'));
     }
 
@@ -133,8 +154,10 @@ class RekapController extends Controller
         $validated = $request->validate([
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
             'bulan' => ['required', 'integer', 'min:1', 'max:12'],
-            'action' => ['required', 'in:activate,close,confirm'],
+            'action' => ['required', 'in:activate,close,confirm,cash,reject'],
             'payment_id' => ['nullable', 'integer'],
+            'bill_id' => ['nullable', 'integer', 'exists:water_bills,id'],
+            'rejection_reason' => ['required_if:action,reject', 'nullable', 'string', 'max:1000'],
         ]);
         $bendahara = Auth::user();
         $tahun = (int) $validated['tahun'];
@@ -156,6 +179,57 @@ class RekapController extends Controller
             });
             return redirect()->route('bendahara.pembayaran', ['tahun' => $tahun, 'bulan' => $bulan])
                 ->with('success', 'Pembayaran warga berhasil dikonfirmasi.');
+        }
+
+        if ($action === 'reject') {
+            $payment = Payment::query()->with('waterBill')->findOrFail($validated['payment_id'] ?? 0);
+            abort_unless($payment->waterBill?->billing_period === $periode, 422, 'Pembayaran tidak sesuai periode yang dipilih.');
+            abort_unless($payment->status === 'pending' && $payment->paid_at, 422, 'Hanya pembayaran yang menunggu konfirmasi dapat ditolak.');
+
+            DB::transaction(function () use ($payment, $bendahara, $validated) {
+                $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+                abort_unless($lockedPayment->status === 'pending' && $lockedPayment->paid_at, 422, 'Pembayaran sudah diproses.');
+                $lockedPayment->update([
+                    'status' => 'rejected',
+                    'verified_by' => $bendahara->id,
+                    'verified_at' => now(),
+                    'notes' => $validated['rejection_reason'],
+                ]);
+            });
+
+            return redirect()->route('bendahara.pembayaran', ['tahun' => $tahun, 'bulan' => $bulan])
+                ->with('success', 'Pembayaran ditolak dan alasan penolakan tersimpan.');
+        }
+
+        if ($action === 'cash') {
+            $bill = WaterBill::query()->findOrFail($validated['bill_id'] ?? 0);
+            abort_unless($bill->billing_period === $periode, 422, 'Tagihan tidak sesuai periode yang dipilih.');
+            abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah lunas.');
+            abort_unless(BillingPeriod::query()->where('billing_period', $periode)->where('status', 'active')->exists(), 422, 'Periode pembayaran ini tidak aktif.');
+
+            DB::transaction(function () use ($bill, $bendahara) {
+                $lockedBill = WaterBill::query()->lockForUpdate()->findOrFail($bill->id);
+                abort_unless($lockedBill->status === 'unpaid', 422, 'Tagihan ini sudah diproses.');
+                $payments = Payment::query()->where('water_bill_id', $lockedBill->id)->lockForUpdate()->get();
+                abort_unless(!$payments->contains(fn (Payment $payment) => $payment->status === 'verified' || ($payment->status === 'pending' && $payment->paid_at)), 422, 'Pembayaran online sedang menunggu konfirmasi atau sudah lunas.');
+
+                $payments->where('status', 'pending')->each(fn (Payment $payment) => $payment->update(['status' => 'cancelled']));
+                Payment::query()->create([
+                    'water_bill_id' => $lockedBill->id,
+                    'user_id' => $lockedBill->user_id,
+                    'amount' => $lockedBill->total_amount,
+                    'payment_method' => 'cash',
+                    'status' => 'verified',
+                    'verified_by' => $bendahara->id,
+                    'verified_at' => now(),
+                    'paid_at' => now(),
+                    'notes' => 'Pembayaran tunai dicatat oleh Bendahara.',
+                ]);
+                $lockedBill->update(['status' => 'paid']);
+            });
+
+            return redirect()->route('bendahara.pembayaran', ['tahun' => $tahun, 'bulan' => $bulan])
+                ->with('success', 'Pembayaran tunai berhasil dicatat dan tagihan ditandai lunas.');
         }
 
         if ($action === 'close') {
