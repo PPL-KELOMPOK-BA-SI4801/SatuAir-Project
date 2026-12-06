@@ -129,16 +129,14 @@
         @elseif($payment->payment_method === 'qris')
             {{-- Tampilan QRIS --}}
             <div class="text-center py-2">
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold mb-3">
-                    <span>QRIS SATUAIR</span>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-3">
+                    <span>QR Pembayaran Simulasi</span>
                 </div>
-                <div class="p-4 bg-slate-900 rounded-2xl w-56 h-56 mx-auto flex flex-col items-center justify-center text-white shadow-md">
-                    <svg class="w-44 h-44 text-white" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14 0h4v4h-4v-4zm-4-2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 4h4v2h-4v-2zm-6-2h2v4h-2v-4zm2 2h2v2h-2v-2zM5 5h2v2H5V5zm12 0h2v2h-2V5zM5 17h2v2H5v-2z"/>
-                    </svg>
+                <div class="p-3 bg-white rounded-2xl w-56 h-56 mx-auto flex items-center justify-center shadow-md border border-slate-200">
+                    <img src="{{ asset('images/qris-demo-drive.png') }}" alt="QR demo yang membuka Google Drive" class="w-full h-full object-contain">
                 </div>
-                <p class="text-xs font-bold text-slate-900 mt-3">BUMDes Karya Mandiri</p>
-                <p class="text-[11px] font-mono text-slate-400">NMID: ID1020260192837</p>
+                <p class="text-xs font-bold text-slate-900 mt-3">Demo SatuAir — bukan pembayaran bank</p>
+                <p class="text-[11px] text-slate-500">Scan membuka Google Drive. Status pembayaran tetap simulasi.</p>
             </div>
         @else
             {{-- Transfer Bank Manual --}}
