@@ -51,8 +51,8 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($warga as $row)
                         <tr>
-                            <td class="px-4 py-4"><p class="font-semibold text-[#12345A]">{{ $row->meter->user->name ?? 'Warga' }}</p><p class="text-xs text-gray-500">{{ $row->meter->user->customer_id ?? '-' }}</p></td>
-                            <td class="px-4 py-4 font-mono text-xs">{{ $row->meter->meter_number }}</td>
+                            <td class="px-4 py-4"><p class="font-semibold text-[#12345A]">{{ $row->meter?->user?->name ?? 'Warga' }}</p><p class="text-xs text-gray-500">{{ $row->meter?->user?->customer_id ?? '-' }}</p></td>
+                            <td class="px-4 py-4 font-mono text-xs">{{ $row->meter?->meter_number ?? 'Belum terpasang' }}</td>
                             <td class="px-4 py-4 font-mono text-xs">@if(isset($row->previous, $row->current)){{ number_format((float)$row->previous, 2, ',', '.') }} → {{ number_format((float)$row->current, 2, ',', '.') }} m³ @else — @endif</td>
                             <td class="px-4 py-4 font-semibold">{{ $row->usage !== null ? number_format($row->usage, 2, ',', '.') . ' m³' : '—' }}</td>
                             <td class="px-4 py-4 text-xs">@if($row->reading?->requires_review && !$row->reading?->verified_at)Menunggu pemeriksaan Bendahara @elseif($row->usage !== null){{ number_format($row->usage, 2, ',', '.') }} × Rp {{ number_format($row->rate, 0, ',', '.') }}<br><span class="text-gray-400">+ admin Rp {{ number_format($row->adminFee, 0, ',', '.') }}</span>@if($row->bill?->payment)<br><span class="text-gray-500">{{ strtoupper(str_replace('_', ' ', $row->bill->payment->payment_method)) }} · {{ $row->bill->payment->paid_at?->format('d M Y H:i') ?? 'belum dibayar' }}@if($row->bill->payment->paid_at)<br>Nominal diterima Rp {{ number_format((float)$row->bill->payment->amount, 0, ',', '.') }}@endif</span>@endif @else — @endif</td>
@@ -61,7 +61,7 @@
                             <td class="px-4 py-4">@if($row->bill?->payment?->status === 'pending' && $row->bill?->payment?->paid_at)<form method="POST" action="{{ route('bendahara.pembayaran.store') }}">@csrf<input type="hidden" name="tahun" value="{{ $tahun }}"><input type="hidden" name="bulan" value="{{ $bulan }}"><input type="hidden" name="action" value="confirm"><input type="hidden" name="payment_id" value="{{ $row->bill->payment->id }}"><button class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Konfirmasi</button></form>@elseif($row->bill?->payment?->status === 'verified')<span class="text-xs text-gray-400">Sudah lunas</span>@else<span class="text-xs text-gray-400">?</span>@endif</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-4 py-10 text-center text-gray-500">Belum ada warga dengan meter aktif.</td></tr>
+                        <tr><td colspan="8" class="px-4 py-10 text-center text-gray-500">Belum ada akun Masyarakat terdaftar</td></tr>
                     @endforelse
                 </tbody>
             </table>
