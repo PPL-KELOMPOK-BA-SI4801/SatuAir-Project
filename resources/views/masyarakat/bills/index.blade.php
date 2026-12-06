@@ -17,7 +17,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-extrabold text-[#12345A]">Tagihan Air Saya</h1>
-            <p class="text-sm text-gray-500">Tagihan air yang belum dibayar. Riwayat pembayaran lengkap tersedia di menu Riwayat Pembayaran.</p>
+            <p class="text-sm text-gray-500">Daftar tagihan air Anda, termasuk tagihan yang sudah lunas. Buka Rincian untuk melihat informasi lengkap.</p>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('masyarakat.payments.history') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-xs font-semibold shadow-sm transition">
