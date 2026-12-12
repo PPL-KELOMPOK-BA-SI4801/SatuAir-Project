@@ -50,7 +50,8 @@ php artisan dusk --group=PBI-22 --browse
 PBI-21 mempunyai **7 test case**, satu metode untuk setiap TC-01 sampai TC-07
 Jira: pengelompokan daftar, batas jatuh tempo, pencarian/filter/Reset, rincian,
 kondisi kosong, perubahan setelah pelunasan, serta hak akses daftar dan rincian.
-Rincian input/output dan nama metode ada di [PBI-21](PBI-21.md).
+Rincian input/output tersedia pada issue Jira PBI-22, dan metode tes berada di
+`tests/Browser/TunggakanPelangganTest.php`.
 
 Pilih key Jira atau pemilik:
 

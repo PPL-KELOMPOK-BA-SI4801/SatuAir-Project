@@ -6,10 +6,10 @@ kelompok untuk menyiapkan dan menjalankan automatic testing Laravel Dusk pada Wi
 Paket pengujian Sprint 1 berisi **51 test case untuk 7 PBI**, mengikuti deskripsi Jira tim.
 Nomor fitur PBI dan key Jira berbeda; opsi `-Group` selalu menggunakan **key Jira**.
 
-Sprint 2: [PBI-21 — Daftar dan rincian tunggakan](docs/PBI-21.md) dapat dibuka
+Sprint 2: PBI-21 — Daftar dan rincian tunggakan dapat dibuka
 melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada.
 Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
-(key Jira **PBI-22**). Petunjuk lengkap dan aturan tunggakan ada pada tautan tersebut.
+(key Jira **PBI-22**). Rincian kebutuhan dan skenario tersedia pada issue Jira PBI-22.
 
 ## 1. Prasyarat
 
