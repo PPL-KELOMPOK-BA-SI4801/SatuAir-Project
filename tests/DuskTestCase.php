@@ -19,6 +19,20 @@ abstract class DuskTestCase extends BaseTestCase
     {
         if (! static::runningInSail() && ! getenv('DUSK_DRIVER_URL')) {
             static::startChromeDriver(['--port=9515']);
+
+            // Process::start() tidak menunggu port siap. ChromeDriver yang baru
+            // diunduh di Windows dapat terlambat membuka port untuk tes pertama.
+            $deadline = microtime(true) + 10;
+            do {
+                $connection = @fsockopen('127.0.0.1', 9515, $errorCode, $errorMessage, 0.1);
+                if ($connection) {
+                    fclose($connection);
+                    return;
+                }
+                usleep(100000);
+            } while (microtime(true) < $deadline);
+
+            throw new \RuntimeException('ChromeDriver belum siap pada port 9515. Periksa versi driver dan proses yang memakai port tersebut.');
         }
     }
 
