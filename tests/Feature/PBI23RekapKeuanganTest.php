@@ -67,25 +67,71 @@ class PBI23RekapKeuanganTest extends TestCase
             ->assertSeeInOrder(['total-pendapatan', 'Rp 0'], false);
     }
 
-    // TC-03 / NT-05: filter berdasarkan tanggal, bulan, dan tahun
-    public function test_tc03_filter_rekap_berdasarkan_periode(): void
+    /**
+     * Cek ringkasan dan jumlah transaksi untuk satu kombinasi filter.
+     */
+    private function assertRekap(array $params, string $label, string $pendapatan, string $pengeluaran, string $selisih, int $jumlah): void
+    {
+        $this->actingAs($this->bendahara())->get(route('bendahara.rekap.index', $params))
+            ->assertOk()
+            ->assertSessionHasNoErrors()
+            ->assertSeeInOrder(['periode-label', $label], false)
+            ->assertSeeInOrder(['total-pendapatan', $pendapatan], false)
+            ->assertSeeInOrder(['total-pengeluaran', $pengeluaran], false)
+            ->assertSeeInOrder(['selisih', $selisih], false)
+            ->assertSee("{$jumlah} transaksi pada periode ini");
+    }
+
+    // TC-03a: filter tanggal saja
+    public function test_tc03a_filter_tanggal_saja(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $bendahara = $this->bendahara();
 
-        // Filter tanggal: hanya pengeluaran 2026-06-11
-        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tanggal' => '2026-06-11']))
-            ->assertOk()
-            ->assertSee('11 Juni 2026')
-            ->assertSee('Penggantian filter pasir Dusun I')
-            ->assertDontSee('Honor petugas pencatat meter');
+        // 14 Juni 2026: dua pembayaran warga (97.500 + 117.500), tanpa pengeluaran
+        $this->assertRekap(['tanggal' => '2026-06-14'], '14 Juni 2026', 'Rp 215.000', 'Rp 0', 'Rp 215.000', 2);
+    }
 
-        // Filter tahun 2025: transaksi 2026 tidak ikut
-        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tahun' => 2025]))
-            ->assertOk()
-            ->assertSee('Tahun 2025')
-            ->assertSee('Perbaikan pompa air sumur dalam')
-            ->assertDontSee('Honor petugas pencatat meter');
+    // TC-03b: filter bulan saja (bulan tersebut di semua tahun)
+    public function test_tc03b_filter_bulan_saja(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        // Juni 2025 (97.500) + Juni 2026 (215.000), pengeluaran Juni 2026 800.000
+        $this->assertRekap(['bulan' => 6], 'Bulan Juni (semua tahun)', 'Rp 312.500', 'Rp 800.000', '-Rp 487.500', 4);
+    }
+
+    // TC-03c: filter tahun saja
+    public function test_tc03c_filter_tahun_saja(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        // 12 pembayaran tahun 2025 + 2 pengeluaran tahun 2025
+        $this->assertRekap(['tahun' => 2025], 'Tahun 2025', 'Rp 1.225.000', 'Rp 1.600.000', '-Rp 375.000', 14);
+    }
+
+    // TC-03d: kombinasi bulan + tahun
+    public function test_tc03d_filter_bulan_dan_tahun(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertRekap(['bulan' => 6, 'tahun' => 2026], 'Juni 2026', 'Rp 215.000', 'Rp 800.000', '-Rp 585.000', 3);
+    }
+
+    // TC-03e: kombinasi tanggal + bulan + tahun (ketiganya)
+    public function test_tc03e_filter_tanggal_bulan_dan_tahun(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertRekap(['tanggal' => '2026-06-11', 'bulan' => 6, 'tahun' => 2026], '11 Juni 2026', 'Rp 0', 'Rp 800.000', '-Rp 800.000', 1);
+    }
+
+    // TC-03f: kombinasi tanggal + bulan, dan tanggal + tahun
+    public function test_tc03f_filter_tanggal_dengan_bulan_atau_tahun(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertRekap(['tanggal' => '2026-08-18', 'bulan' => 8], '18 Agustus 2026', 'Rp 0', 'Rp 500.000', '-Rp 500.000', 1);
+        $this->assertRekap(['tanggal' => '2025-08-12', 'tahun' => 2025], '12 Agustus 2025', 'Rp 0', 'Rp 1.250.000', '-Rp 1.250.000', 1);
     }
 
     // TC-04 / ET-02: periode tanpa transaksi
@@ -142,11 +188,15 @@ class PBI23RekapKeuanganTest extends TestCase
         $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tanggal' => '2026-13-45']))
             ->assertSessionHasErrors('tanggal');
 
-        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['bulan' => 5]))
+        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tahun' => 1999]))
             ->assertSessionHasErrors('tahun');
 
-        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tanggal' => '2026-05-20', 'tahun' => 2026]))
-            ->assertSessionHasErrors('tanggal');
+        // Kombinasi yang bertentangan: tanggal Juni tetapi bulan Agustus / tahun 2025
+        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tanggal' => '2026-06-11', 'bulan' => 8]))
+            ->assertSessionHasErrors('bulan');
+
+        $this->actingAs($bendahara)->get(route('bendahara.rekap.index', ['tanggal' => '2026-06-11', 'tahun' => 2025]))
+            ->assertSessionHasErrors('tahun');
 
         // Pesan validasi tampil di halaman setelah redirect
         $this->actingAs($bendahara)

@@ -31,7 +31,7 @@
     <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
         <div class="mb-3">
             <h2 class="text-sm font-bold text-[#12345A]">Filter Periode</h2>
-            <p class="text-xs text-gray-500">Pilih tanggal tertentu, atau pilih bulan dan tahun. Kosongkan semua untuk melihat seluruh transaksi.</p>
+            <p class="text-xs text-gray-500">Filter bisa dipakai sendiri-sendiri (tanggal, bulan, atau tahun saja) maupun dikombinasikan. Kosongkan semua untuk melihat seluruh transaksi.</p>
         </div>
 
         @if($errors->any())

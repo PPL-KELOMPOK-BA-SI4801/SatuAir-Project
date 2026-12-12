@@ -38,12 +38,24 @@ class RekapController extends Controller
             'tahun.between' => 'Tahun harus antara 2000 sampai 2100.',
         ]);
 
+        // Filter boleh dipakai sendiri-sendiri (tanggal saja / bulan saja / tahun saja)
+        // atau dikombinasikan. Kombinasi ditolak hanya jika saling bertentangan,
+        // misalnya tanggal 11-06-2026 tetapi bulan yang dipilih Agustus.
         $validator->after(function ($validator) use ($request) {
-            if ($request->filled('tanggal') && ($request->filled('bulan') || $request->filled('tahun'))) {
-                $validator->errors()->add('tanggal', 'Pilih salah satu: filter tanggal saja, atau filter bulan/tahun saja.');
+            if (!$request->filled('tanggal') || $validator->errors()->isNotEmpty()) {
+                return;
             }
-            if ($request->filled('bulan') && !$request->filled('tahun')) {
-                $validator->errors()->add('tahun', 'Pilih tahun terlebih dahulu jika ingin memfilter berdasarkan bulan.');
+
+            $tanggal = \DateTime::createFromFormat('!Y-m-d', $request->input('tanggal'));
+            if (!$tanggal) {
+                return;
+            }
+
+            if ($request->filled('bulan') && (int) $tanggal->format('n') !== (int) $request->input('bulan')) {
+                $validator->errors()->add('bulan', 'Tanggal yang dipilih tidak berada pada bulan yang dipilih.');
+            }
+            if ($request->filled('tahun') && (int) $tanggal->format('Y') !== (int) $request->input('tahun')) {
+                $validator->errors()->add('tahun', 'Tanggal yang dipilih tidak berada pada tahun yang dipilih.');
             }
         });
 
@@ -184,9 +196,9 @@ class RekapController extends Controller
 
     private function applyPeriodFilter($query, string $column, array $filter): void
     {
+        // Semua filter yang diisi diterapkan bersamaan (AND)
         if ($filter['tanggal']) {
             $query->whereDate($column, $filter['tanggal']);
-            return;
         }
         if ($filter['tahun']) {
             $query->whereYear($column, $filter['tahun']);
@@ -210,6 +222,9 @@ class RekapController extends Controller
         }
         if ($filter['bulan'] && $filter['tahun']) {
             return $namaBulan[$filter['bulan']] . ' ' . $filter['tahun'];
+        }
+        if ($filter['bulan']) {
+            return 'Bulan ' . $namaBulan[$filter['bulan']] . ' (semua tahun)';
         }
         if ($filter['tahun']) {
             return 'Tahun ' . $filter['tahun'];
