@@ -21,6 +21,7 @@ use App\Http\Controllers\Bendahara\UserController as BendaharaUserController;
 use App\Http\Controllers\Bendahara\ComplaintController as BendaharaComplaintController;
 use App\Http\Controllers\Bendahara\AccessControlController;
 use App\Http\Controllers\Bendahara\MeterReadingReviewController;
+use App\Http\Controllers\Bendahara\ArrearsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -128,6 +129,8 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::post('/pemeriksaan/{review}/finalisasi', [MeterReadingReviewController::class, 'finalize'])->whereNumber('review')->name('reviews.finalize');
     Route::get('/dashboard', [BendaharaDashboardController::class, 'index'])->name('dashboard')->middleware('permission:dashboard.bendahara');
     Route::get('/rekap', [BendaharaRekapController::class, 'index'])->name('rekap.index');
+    Route::get('/rekap/tunggakan', [ArrearsController::class, 'index'])->name('rekap.tunggakan.index');
+    Route::get('/rekap/tunggakan/{customer}', [ArrearsController::class, 'show'])->whereNumber('customer')->name('rekap.tunggakan.show');
     Route::post('/rekap/lock', [BendaharaRekapController::class, 'lock'])->name('rekap.lock');
     Route::get('/pembayaran', [BendaharaRekapController::class, 'pembayaran'])->name('pembayaran');
     Route::post('/pembayaran', [BendaharaRekapController::class, 'storePembayaran'])->name('pembayaran.store');

@@ -28,44 +28,50 @@ ChromeDriver dapat disesuaikan saat Chrome diperbarui:
 
 ```powershell
 php artisan dusk:chrome-driver --detect
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1
+php artisan dusk --browse
 ```
 
 Perintah kedua memulai server Dusk sendiri, menyiapkan database uji, menjalankan
 Laravel Dusk dengan Chrome terlihat, lalu menghentikan server uji miliknya.
-Jeda bawaan **650 ms per aksi**. Input diisi utuh lalu dibaca ulang untuk memastikan
-tidak ada karakter yang hilang. Pengetikan per karakter dapat dipilih lewat
-`-TypeDelay`. Helper mengisi kontrol HTML di browser melalui WebDriver JavaScript
+Jeda bawaan **1.000 ms per aksi**. Input diisi utuh lalu dibaca ulang untuk memastikan
+tidak ada karakter yang hilang. Helper mengisi kontrol HTML di browser melalui WebDriver JavaScript
 dan memicu event `input`/`change` agar Alpine serta perhitungan halaman tetap
 berjalan, tanpa bergantung pada fokus keyboard Windows. Klik memakai kontrol
 halaman asli. Helper tidak mengisi hasil perhitungan, menyimpan lewat API lain,
 atau melewati validasi form; submit tetap menggunakan form, sesi, dan CSRF asli.
 Memuat halaman
 dan menunggu kondisi selesai tetap memakai wait Dusk; jeda bukan pengganti wait.
-Untuk demo lebih lambat:
+Contoh Sprint 2, PBI-21 dengan key Jira PBI-22:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Delay 1000 -TypeDelay 60
+php artisan dusk --group=PBI-22 --browse
 ```
+
+PBI-21 mempunyai **7 test case**, satu metode untuk setiap TC-01 sampai TC-07
+Jira: pengelompokan daftar, batas jatuh tempo, pencarian/filter/Reset, rincian,
+kondisi kosong, perubahan setelah pelunasan, serta hak akses daftar dan rincian.
+Rincian input/output dan nama metode ada di [PBI-21](PBI-21.md).
 
 Pilih key Jira atau pemilik:
 
 ```powershell
 # Fadhil
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group "PBI-1,PBI-2"
+php artisan dusk --group="PBI-1,PBI-2" --browse
 # Saptya
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group "PBI-7,PBI-8"
+php artisan dusk --group="PBI-7,PBI-8" --browse
 # Niswah
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-3
+php artisan dusk --group=PBI-3 --browse
 # Zahwah
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group "PBI-9,PBI-10"
+php artisan dusk --group="PBI-9,PBI-10" --browse
 # Satu kasus, contoh persetujuan pemeriksaan
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Filter test_tc05_setujui
+php artisan dusk --filter=test_tc05_setujui --browse
 ```
 
-Opsi `-Headless` tersedia untuk pengulangan tanpa tampilan browser. Demonstrasi
-memakai mode bawaan tanpa opsi tersebut. Runner menjalankan `php artisan dusk`
-dengan `phpunit.dusk.xml`, terpisah dari suite Unit/Feature pada `phpunit.xml`.
+`--browse` membuka Chrome yang terlihat. Perintah yang dipakai adalah bawaan
+Laravel Dusk; tidak memanggil PowerShell. Konfigurasi `phpunit.dusk.xml` memuat
+`tests/Browser/bootstrap.php` untuk menyiapkan database dan server uji secara
+otomatis. Tanpa flag `--browse`, proyek ini juga memakai browser terlihat secara
+bawaan. Suite tetap terpisah dari Unit/Feature pada `phpunit.xml`.
 
 ## Database, data contoh, dan pembatasan
 
@@ -74,10 +80,10 @@ dengan `phpunit.dusk.xml`, terpisah dari suite Unit/Feature pada `phpunit.xml`.
 - Server browser: `http://127.0.0.1:8002`; aplikasi kerja pada port 8000 tetap terpisah.
 - Guard memeriksa environment `dusk`, penanda runner, MySQL lokal, nama database
   persis, serta header dari server Dusk sebelum melakukan reset.
-- Runner memakai environment proses dan tidak menukar `.env`. Tidak memakai
+- Bootstrap memakai environment proses dan tidak menulis `.env`. Tidak memakai
   `migrate:fresh` pada database kerja. Jangan memakai database tes untuk data penting.
 - Default akses database: root, password kosong. Jika berbeda, set environment
-  `DUSK_DB_USERNAME` dan `DUSK_DB_PASSWORD` di terminal sebelum menjalankan runner.
+  `DUSK_DB_USERNAME` dan `DUSK_DB_PASSWORD` di terminal sebelum menjalankan tes.
 - Fixture direset tiap TC: Pak Hendra (`admin@gmail.com`), Ahmad Fauzi
   (`petugas@gmail.com`), Rina (`rina@gmail.com`), Budi (`budi@gmail.com`).
   Password fixture: `password123`. Akun ini dibuat hanya dalam database Dusk.
@@ -130,8 +136,8 @@ input, dan tidak menyatakan sukses. Detail teknis tetap di log, bukan ditampilka
 
 - Screenshot per TC: `tests/Browser/screenshots/PBI-<key>-TC<nomor>.png`.
 - Screenshot kegagalan: `failure-*.png`; source dan console dicatat oleh Dusk.
-- Laporan JUnit dan terminal: `tests/Browser/artifacts/junit-<waktu>.xml` dan
-  `run-<waktu>.txt`. Log server juga di folder artifacts.
+- Hasil tes tampil pada terminal. Untuk laporan JUnit, tambahkan
+  `--log-junit=tests/Browser/artifacts/junit.xml`. Log server ada di folder artifacts.
 - Screenshot/log/laporan runtime diabaikan Git. Placeholder `.gitignore` dan
   kode tes tetap disertakan; pilih screenshot hasil run final untuk bukti Jira.
 - Dusk menguji UI dan database; 111 tes Unit/Feature terdahulu adalah pengujian

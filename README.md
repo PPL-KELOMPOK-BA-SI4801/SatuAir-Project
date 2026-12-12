@@ -3,8 +3,13 @@
 Aplikasi layanan air BUMDes berbasis Laravel. README ini menjadi panduan anggota
 kelompok untuk menyiapkan dan menjalankan automatic testing Laravel Dusk pada Windows.
 
-Paket pengujian berisi **51 test case untuk 7 PBI**, mengikuti deskripsi Jira tim.
+Paket pengujian Sprint 1 berisi **51 test case untuk 7 PBI**, mengikuti deskripsi Jira tim.
 Nomor fitur PBI dan key Jira berbeda; opsi `-Group` selalu menggunakan **key Jira**.
+
+Sprint 2: [PBI-21 — Daftar dan rincian tunggakan](docs/PBI-21.md) dapat dibuka
+melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada.
+Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
+(key Jira **PBI-22**). Petunjuk lengkap dan aturan tunggakan ada pada tautan tersebut.
 
 ## 1. Prasyarat
 
@@ -105,34 +110,39 @@ dibuat di database uji; akun pada database kerja tidak digunakan untuk login tes
 
 ## 4. Menjalankan seluruh automatic testing
 
-Jalankan satu runner pada satu waktu, dari root repository:
+Jalankan langsung dari root repository, sesuai perintah pada modul praktikum:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1
+php artisan dusk --browse
 ```
 
-Chrome akan terbuka dan digerakkan otomatis dengan jeda **650 ms antar aksi**.
-Runner menyalakan server uji pada port 8002 dan menutupnya ketika selesai.
+Chrome akan terbuka dan digerakkan otomatis dengan jeda **1.000 ms antar aksi**.
+Bootstrap khusus Dusk menyalakan server uji pada port 8002 dan menutupnya ketika selesai.
 Tidak perlu menjalankan `php artisan serve` untuk tes ini. Aplikasi kerja pada
 port 8000 boleh tetap berjalan.
 
-Untuk demo yang lebih lambat, termasuk pengisian per karakter:
+Untuk PBI-21 saja (key Jira PBI-22):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Delay 1000 -TypeDelay 60
+php artisan dusk --group=PBI-22 --browse
 ```
 
-Untuk pengulangan cepat tanpa jendela browser:
+Untuk satu skenario memakai flag filter pada modul:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Headless -Delay 0 -TypeDelay 0
+php artisan dusk --filter=test_tc01_daftar_pelanggan_dikelompokkan_dan_total_tunggakan_benar --browse
 ```
 
-Gunakan runner ini, bukan langsung `php artisan dusk`, agar server, koneksi,
-dan pelindung reset database disiapkan bersama. Perintah `artisan dusk` tetap
-dijalankan oleh runner menggunakan konfigurasi `phpunit.dusk.xml`.
+Ini perintah bawaan Laravel Dusk, tanpa menjalankan script PowerShell.
+`phpunit.dusk.xml` memuat `tests/Browser/bootstrap.php` untuk menyiapkan koneksi,
+server, dan pelindung reset database uji. `--browse` membuka Chrome yang terlihat;
+tanpa flag tersebut konfigurasi proyek ini juga memakai browser terlihat secara
+bawaan. Jeda satu detik sudah otomatis, tidak memerlukan pengaturan terminal.
 
 ## 5. Command automatic testing setiap PBI
+
+Tabel berikut adalah paket Sprint 1. Perintah tanpa `--group` menjalankan semua
+file browser pada versi repository, termasuk tes tambahan Sprint 2.
 
 | Anggota | Nomor fitur | Key Jira / grup Dusk | Jumlah tes |
 |---|---|---|---:|
@@ -149,37 +159,37 @@ Pilih dan jalankan command sesuai PBI yang ingin diuji:
 
 ```powershell
 # Saptya: PBI-01, key Jira PBI-7
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-7
+php artisan dusk --group=PBI-7 --browse
 
 # Saptya: PBI-02, key Jira PBI-8
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-8
+php artisan dusk --group=PBI-8 --browse
 
 # Niswah: PBI-11, key Jira PBI-3
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-3
+php artisan dusk --group=PBI-3 --browse
 
 # Zahwah: PBI-05, key Jira PBI-9
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-9
+php artisan dusk --group=PBI-9 --browse
 
 # Zahwah: PBI-06, key Jira PBI-10
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-10
+php artisan dusk --group=PBI-10 --browse
 
 # Fadhil: PBI-09, key Jira PBI-1
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-1
+php artisan dusk --group=PBI-1 --browse
 
 # Fadhil: PBI-10, key Jira PBI-2
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-2
+php artisan dusk --group=PBI-2 --browse
 ```
 
 Beberapa PBI dapat digabung dalam satu run. Contoh seluruh tes Fadhil:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group "PBI-1,PBI-2"
+php artisan dusk --group="PBI-1,PBI-2" --browse
 ```
 
 Untuk menjalankan satu kasus dan melihat data akhirnya di phpMyAdmin:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dusk.ps1 -Group PBI-1 -Filter test_tc02_meter_342
+php artisan dusk --group=PBI-1 --filter=test_tc02_meter_342 --browse
 ```
 
 Sesudah kasus ini selesai, pilih database `satuair_dusk_jira` pada phpMyAdmin.
@@ -198,8 +208,8 @@ Pada kasus negatif, penolakan input/akses yang benar berarti **tes lulus**.
 | Kode tes per PBI | `tests/Browser/*Test.php` |
 | Screenshot per kasus | `tests/Browser/screenshots/PBI-<key>-TC<nomor>.png` |
 | Screenshot ketika gagal | `tests/Browser/screenshots/failure-*.png` |
-| Log terminal | `tests/Browser/artifacts/run-<waktu>.txt` |
-| Laporan JUnit | `tests/Browser/artifacts/junit-<waktu>.xml` |
+| Hasil tes | Terminal tempat `php artisan dusk` dijalankan |
+| Laporan JUnit opsional | Tambahkan `--log-junit=tests/Browser/artifacts/junit.xml` |
 | Log server uji | `tests/Browser/artifacts/server-<waktu>.*.log` |
 
 Screenshot dan log dibuat pada laptop yang menjalankan tes dan diabaikan Git.
@@ -221,11 +231,11 @@ php vendor/bin/phpunit --do-not-cache-result
 | `could not find driver` | Aktifkan `pdo_mysql` pada PHP CLI yang dipakai terminal. |
 | MySQL menolak koneksi | Nyalakan MySQL XAMPP di port 3306; periksa kredensial `DUSK_DB_USERNAME` / `DUSK_DB_PASSWORD`. |
 | ChromeDriver tidak cocok dengan Chrome | Jalankan kembali `php artisan dusk:chrome-driver --detect` setelah Chrome diperbarui. |
-| Port 8002 sudah dipakai | Tunggu runner lain selesai, atau gunakan `-Port 8003`. Jangan menyalakan dua runner bersamaan. |
+| Port 8002 sudah dipakai | Hentikan server uji sebelumnya. Jangan menyalakan dua run Dusk bersamaan. |
 | File `run.lock` sedang dipakai | Ada run Dusk yang belum selesai. Tutup melalui terminal run tersebut sebelum memulai run baru. |
 | Login/tab role atau styling tidak dimuat | Periksa internet dan akses CDN Alpine.js/Tailwind. |
-| Ada `.env.dusk` / `.env.dusk.dusk` | Runner ini memakai konfigurasi proses. Cadangkan dan pindahkan file tersebut dari root sebelum memakai runner, agar `.env` kerja tidak ditukar. |
-| Pesan guard database | Jalankan melalui `scripts/dusk.ps1`; nama database tes harus tepat `satuair_dusk_jira`. |
+| Ada `.env.dusk` / `.env.dusk.local` | Konfigurasi tes sudah otomatis. File tersebut tidak diperlukan; Laravel Dusk standar dapat menukar `.env` jika file itu tersedia. |
+| Pesan guard database | Jalankan `php artisan dusk` dari root proyek dengan `phpunit.dusk.xml`; nama database tes harus tepat `satuair_dusk_jira`. |
 | Tes gagal | Baca log terminal, screenshot `failure-*`, dan log server. Jangan mengganti hasil yang diharapkan hanya agar lulus. |
 
 ## Dokumentasi lanjutan

@@ -11,6 +11,7 @@
 
 @section('content')
 <div class="space-y-6">
+    @include('bendahara.rekap.tabs')
 
     {{-- Banner --}}
     <div class="bg-gradient-to-r from-[#12345A] to-[#1976D2] rounded-2xl p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">

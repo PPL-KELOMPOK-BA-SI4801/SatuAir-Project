@@ -13,7 +13,7 @@ final class DuskEnvironment
             || config('database.connections.mysql.database') !== 'satuair_dusk_jira'
             || ! in_array(config('database.connections.mysql.host'), ['127.0.0.1', 'localhost'], true)
             || config('database.connections.mysql.url')) {
-            throw new RuntimeException('Dusk hanya boleh memakai MySQL lokal satuair_dusk_jira. Jalankan scripts/dusk.ps1.');
+            throw new RuntimeException('Dusk hanya boleh memakai MySQL lokal satuair_dusk_jira. Jalankan php artisan dusk dengan phpunit.dusk.xml.');
         }
     }
 
