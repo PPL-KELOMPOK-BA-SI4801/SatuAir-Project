@@ -48,11 +48,11 @@
             <div>
                 <label for="tanggal" class="block text-xs font-semibold text-gray-600 mb-1">Tanggal</label>
                 <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', $filter['tanggal']) }}"
-                       class="w-full rounded-xl border border-gray-200 focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] py-2 px-3 text-sm">
+                       class="h-11 w-full rounded-xl border border-gray-200 bg-white focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] px-3 text-sm">
             </div>
             <div>
                 <label for="bulan" class="block text-xs font-semibold text-gray-600 mb-1">Bulan</label>
-                <select id="bulan" name="bulan" class="w-full rounded-xl border border-gray-200 focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] py-2 px-3 text-sm">
+                <select id="bulan" name="bulan" class="h-11 w-full appearance-none rounded-xl border border-gray-200 bg-white focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] pl-3 pr-9 text-sm" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 viewBox=%220 0 20 20%22><path stroke=%22%236b7280%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.5%22 d=%22m6 8 4 4 4-4%22/></svg>');background-repeat:no-repeat;background-position:right 0.75rem center;background-size:1.1rem">
                     <option value="">Semua Bulan</option>
                     @foreach($namaBulan as $num => $nama)
                         <option value="{{ $num }}" @selected((string) old('bulan', $filter['bulan']) === (string) $num)>{{ $nama }}</option>
@@ -61,7 +61,7 @@
             </div>
             <div>
                 <label for="tahun" class="block text-xs font-semibold text-gray-600 mb-1">Tahun</label>
-                <select id="tahun" name="tahun" class="w-full rounded-xl border border-gray-200 focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] py-2 px-3 text-sm">
+                <select id="tahun" name="tahun" class="h-11 w-full appearance-none rounded-xl border border-gray-200 bg-white focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] pl-3 pr-9 text-sm" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 viewBox=%220 0 20 20%22><path stroke=%22%236b7280%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.5%22 d=%22m6 8 4 4 4-4%22/></svg>');background-repeat:no-repeat;background-position:right 0.75rem center;background-size:1.1rem">
                     <option value="">Semua Tahun</option>
                     @foreach(($rekap['years'] ?? collect([$currentYear])) as $year)
                         <option value="{{ $year }}" @selected((string) old('tahun', $filter['tahun']) === (string) $year)>{{ $year }}</option>
@@ -69,10 +69,10 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
-                <button type="submit" class="flex-1 px-4 py-2.5 bg-[#1976D2] hover:bg-[#1565C0] text-white text-sm font-semibold rounded-xl transition">
+                <button type="submit" class="h-11 flex-1 inline-flex items-center justify-center px-4 bg-[#1976D2] hover:bg-[#1565C0] text-white text-sm font-semibold rounded-xl transition">
                     Cari
                 </button>
-                <a href="{{ route('bendahara.rekap.index') }}" class="flex-1 text-center px-4 py-2.5 border border-gray-200 text-gray-600 hover:bg-gray-50 text-sm font-semibold rounded-xl transition">
+                <a href="{{ route('bendahara.rekap.index') }}" class="h-11 flex-1 inline-flex items-center justify-center px-4 border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 text-sm font-semibold rounded-xl transition">
                     Reset
                 </a>
             </div>
