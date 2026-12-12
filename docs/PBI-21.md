@@ -141,3 +141,30 @@ penolakan metode POST/PATCH/DELETE pada halaman PBI-21.
 
 Pengujian memakai database dalam memori atau database khusus Dusk. Tidak ada
 perubahan skema maupun data pada database kerja, dan tidak ada commit/push.
+
+## Integrasi main — 13 Desember 2026
+
+Integrasi mengambil `origin/main` pada commit `4aab7bd` ke branch PBI-21,
+bukan menggabungkan PBI-21 ke `main`. Riwayat fitur tim tetap dipertahankan.
+
+- Konflik import pada `routes/web.php` diselesaikan dengan mempertahankan
+  `ArrearsController` dan `LayananController as BendaharaLayananController`.
+- Route daftar/rincian tunggakan serta route daftar/perubahan layanan tetap ada
+  di grup Bendahara dengan middleware autentikasi, role, dan `finance.manage`.
+- Tampilan Rekap mempertahankan laporan keuangan PBI-23 dari `main` serta tab
+  navigasi Tunggakan PBI-21. Fitur Layanan PBI-24 dan pengujiannya ikut dari `main`.
+- Seluruh suite Unit/Feature setelah integrasi: **160 tes, 1.158 assertion lulus**,
+  termasuk pengujian tunggakan, rekap keuangan, dan pengelolaan layanan.
+- Dusk setelah integrasi: **7 tes, 148 assertion lulus**, tanpa failure/error/skip,
+  melalui `php artisan dusk --group=PBI-22 --browse`. Laporan JUnit tersimpan
+  lokal di `tests/Browser/artifacts/junit-PBI-22-integrasi-main.xml` dan diabaikan
+  Git. Hash file `.env` sebelum/sesudah pengujian tetap sama.
+- Percobaan browser sempat tertahan karena DNS CDN Alpine.js gagal; setelah
+  koneksi CDN kembali memberi HTTP 200, satu tes login/alur pembuka diverifikasi
+  dan seluruh paket Dusk dijalankan ulang sampai lulus. Tidak ada langkah login
+  atau assertion yang dilewati untuk mengatasi masalah koneksi tersebut.
+
+`main` membawa migration tabel `expenses` serta status layanan pada `water_meters`
+dan tabel `service_status_logs`. Pengujian menjalankannya pada database tes saja.
+Untuk database kerja yang belum memiliki perubahan tersebut, jalankan
+`php artisan migrate` saat menyiapkan aplikasi; jangan memakai `migrate:fresh`.

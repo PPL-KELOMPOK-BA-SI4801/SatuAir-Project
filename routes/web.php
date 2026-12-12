@@ -22,6 +22,7 @@ use App\Http\Controllers\Bendahara\ComplaintController as BendaharaComplaintCont
 use App\Http\Controllers\Bendahara\AccessControlController;
 use App\Http\Controllers\Bendahara\MeterReadingReviewController;
 use App\Http\Controllers\Bendahara\ArrearsController;
+use App\Http\Controllers\Bendahara\LayananController as BendaharaLayananController;
 
 /*
 |--------------------------------------------------------------------------
@@ -142,6 +143,10 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::get('/pengguna/{user}/edit', [BendaharaUserController::class, 'edit'])->name('pengguna.edit')->middleware('permission:users.manage');
     Route::put('/pengguna/{user}', [BendaharaUserController::class, 'update'])->name('pengguna.update')->middleware('permission:users.manage');
     Route::get('/pengaduan', [BendaharaComplaintController::class, 'index'])->name('complaints.index');
+
+    // PBI-24: Pemutusan & penyambungan kembali layanan pelanggan
+    Route::get('/layanan', [BendaharaLayananController::class, 'index'])->name('layanan.index');
+    Route::patch('/layanan/{meterId}', [BendaharaLayananController::class, 'update'])->whereNumber('meterId')->name('layanan.update');
 });
 
 Route::middleware(['auth', 'role:bendahara', 'permission:access.manage'])

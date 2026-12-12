@@ -25,7 +25,13 @@ class WaterMeter extends Model
         'location',
         'installed_at',
         'status',
+        'service_status',
+        'service_status_changed_at',
+        'service_status_note',
     ];
+
+    public const SERVICE_ACTIVE = 'active';
+    public const SERVICE_DISCONNECTED = 'disconnected';
 
     /**
      * Get the attributes that should be cast.
@@ -36,6 +42,7 @@ class WaterMeter extends Model
     {
         return [
             'installed_at' => 'date',
+            'service_status_changed_at' => 'datetime',
         ];
     }
 
@@ -83,6 +90,19 @@ class WaterMeter extends Model
     {
         return $this->readings()->where('reading_date', '<', $period.'-01')
             ->orderByDesc('reading_date')->orderByDesc('id')->first();
+    }
+
+    /**
+     * Relasi: Riwayat pemutusan/penyambungan layanan (PBI-24).
+     */
+    public function serviceStatusLogs(): HasMany
+    {
+        return $this->hasMany(ServiceStatusLog::class);
+    }
+
+    public function isServiceActive(): bool
+    {
+        return ($this->service_status ?? self::SERVICE_ACTIVE) === self::SERVICE_ACTIVE;
     }
 
     // ==================== Scopes ====================
