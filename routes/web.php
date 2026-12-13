@@ -22,6 +22,7 @@ use App\Http\Controllers\Bendahara\ComplaintController as BendaharaComplaintCont
 use App\Http\Controllers\Bendahara\AccessControlController;
 use App\Http\Controllers\Bendahara\MeterReadingReviewController;
 use App\Http\Controllers\Bendahara\ArrearsController;
+use App\Http\Controllers\Bendahara\BillingNoticeController;
 use App\Http\Controllers\Bendahara\LayananController as BendaharaLayananController;
 
 /*
@@ -132,6 +133,15 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::get('/rekap', [BendaharaRekapController::class, 'index'])->name('rekap.index');
     Route::get('/rekap/tunggakan', [ArrearsController::class, 'index'])->name('rekap.tunggakan.index');
     Route::get('/rekap/tunggakan/{customer}', [ArrearsController::class, 'show'])->whereNumber('customer')->name('rekap.tunggakan.show');
+    Route::get('/rekap/tunggakan/{customer}/surat/buat', [BillingNoticeController::class, 'create'])->whereNumber('customer')->name('rekap.surat.create');
+    Route::post('/rekap/tunggakan/{customer}/surat', [BillingNoticeController::class, 'store'])->whereNumber('customer')->name('rekap.surat.store');
+    Route::get('/rekap/surat', [BillingNoticeController::class, 'index'])->name('rekap.surat.index');
+    Route::get('/rekap/surat/{notice}', [BillingNoticeController::class, 'show'])->whereNumber('notice')->name('rekap.surat.show');
+    Route::get('/rekap/surat/{notice}/edit', [BillingNoticeController::class, 'edit'])->whereNumber('notice')->name('rekap.surat.edit');
+    Route::patch('/rekap/surat/{notice}', [BillingNoticeController::class, 'update'])->whereNumber('notice')->name('rekap.surat.update');
+    Route::delete('/rekap/surat/{notice}', [BillingNoticeController::class, 'destroy'])->whereNumber('notice')->name('rekap.surat.destroy');
+    Route::post('/rekap/surat/{notice}/terbitkan', [BillingNoticeController::class, 'issue'])->whereNumber('notice')->name('rekap.surat.issue');
+    Route::get('/rekap/surat/{notice}/cetak', [BillingNoticeController::class, 'print'])->whereNumber('notice')->name('rekap.surat.print');
     Route::post('/rekap/lock', [BendaharaRekapController::class, 'lock'])->name('rekap.lock');
     Route::get('/pembayaran', [BendaharaRekapController::class, 'pembayaran'])->name('pembayaran');
     Route::post('/pembayaran', [BendaharaRekapController::class, 'storePembayaran'])->name('pembayaran.store');

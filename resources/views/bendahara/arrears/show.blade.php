@@ -21,6 +21,9 @@
             <div><dt class="text-slate-500">Alamat</dt><dd class="mt-1">{{ $customer->address ?: 'Belum tersedia' }}</dd></div>
         </dl>
     </section>
+    @if($summary->bill_count > 0)
+        <a href="{{ route('bendahara.rekap.surat.create', $customer) }}" dusk="notice-create" class="inline-block rounded-xl bg-[#1976D2] px-5 py-3 font-semibold text-white">Buat Surat Tagihan</a>
+    @endif
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">Tagihan menunggak</p><p class="mt-2 text-2xl font-bold text-[#12345A]" dusk="arrears-bill-count">{{ number_format($summary->bill_count, 0, ',', '.') }}</p></div>
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5"><p class="text-sm text-amber-800">Total tunggakan pelanggan</p><p class="mt-2 text-2xl font-bold text-amber-800" dusk="arrears-total">Rp {{ number_format($summary->total_amount, 2, ',', '.') }}</p></div>

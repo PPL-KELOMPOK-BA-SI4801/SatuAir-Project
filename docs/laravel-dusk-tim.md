@@ -53,6 +53,19 @@ kondisi kosong, perubahan setelah pelunasan, serta hak akses daftar dan rincian.
 Rincian input/output tersedia pada issue Jira PBI-22, dan metode tes berada di
 `tests/Browser/TunggakanPelangganTest.php`.
 
+PBI 22 — CRUD draf dan cetak surat tagihan (key Jira **PBI-23**):
+
+```powershell
+php artisan dusk --group=PBI-23 --browse
+```
+
+Tujuh TC pada `tests/Browser/SuratTagihanTunggakanTest.php` mengikuti Jira:
+buat draf, terbitkan/cetak ulang, edit/penguncian surat terbit, pembatalan draf,
+validasi input, perubahan tagihan sumber, dan hak akses. Data persiapan memakai
+T = hari pengujian Asia/Jakarta. Database tetap `satuair_dusk_jira`, dan migrasi
+kedua tabel surat dijalankan oleh persiapan Dusk. Pengujian mencocokkan UI dengan
+data tersimpan. Dialog cetak bawaan browser, Save as PDF, dan printer diuji manual.
+
 Pilih key Jira atau pemilik:
 
 ```powershell

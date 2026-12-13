@@ -11,6 +11,16 @@ melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada
 Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
 (key Jira **PBI-22**). Rincian kebutuhan dan skenario tersedia pada issue Jira PBI-22.
 
+PBI 22 — Surat tagihan (key Jira **PBI-23**) menyediakan CRUD draf,
+penerbitan, riwayat, dan cetak A4 melalui **Rekap → Surat Tagihan**.
+Buat surat dari rincian tunggakan pelanggan. Setelah menarik kode, jalankan
+`php artisan migrate` untuk menambahkan `billing_notices` dan `billing_notice_items`.
+Kop surat menggunakan `BUMDES_NAME` dan `BUMDES_ADDRESS` pada `.env` lokal;
+isi sesuai identitas BUMDes sebelum menerbitkan surat resmi. Isi surat terbit
+disimpan sebagai snapshot sehingga cetak ulang tidak mengikuti perubahan data sumber.
+Jalankan tujuh TC dengan `php artisan dusk --group=PBI-23 --browse`.
+Dialog cetak/Save as PDF diperiksa manual; Dusk memeriksa isi halaman cetak.
+
 ## 1. Prasyarat
 
 - Windows dengan PowerShell, Git, dan Composer.
