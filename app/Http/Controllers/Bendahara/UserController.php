@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -43,34 +44,53 @@ class UserController extends Controller
         return view('bendahara.users.index', compact('users'));
     }
 
-    public function showCustomer(User $user)
+    public function showCustomer(string $user)
     {
-        $this->authorizeCustomerProfile($user);
+        $customer = User::query()->where('role', 'masyarakat')->find($user);
+        if (! $customer) {
+            return response()->view('errors.customer-not-found', status: 404);
+        }
 
         return view('lihat-edit-pelanggan', [
-            'customer' => $user,
+            'customer' => $customer,
             'editable' => false,
             'ownProfile' => false,
         ]);
     }
 
-    public function editCustomerProfile(User $user)
+    public function editCustomerProfile(string $user)
     {
-        $this->authorizeCustomerProfile($user);
+        $customer = User::query()->where('role', 'masyarakat')->find($user);
+        if (! $customer) {
+            return response()->view('errors.customer-not-found', status: 404);
+        }
 
         return view('lihat-edit-pelanggan', [
-            'customer' => $user,
+            'customer' => $customer,
             'editable' => true,
             'ownProfile' => false,
         ]);
     }
 
-    public function updateCustomerProfile(Request $request, User $user)
+    public function updateCustomerProfile(Request $request, string $user)
     {
-        $this->authorizeCustomerProfile($user);
-        $user->update($this->validatedProfile($request, $user));
+        $customer = User::query()->where('role', 'masyarakat')->find($user);
+        if (! $customer) {
+            return response()->view('errors.customer-not-found', status: 404);
+        }
 
-        return redirect()->route('bendahara.pengguna.show', $user)
+        $profile = $this->validatedProfile($request, $customer);
+        try {
+            $customer->update($profile);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('bendahara.pengguna.profile.edit', $customer)
+                ->withInput($request->only(['name', 'email', 'phone', 'address']))
+                ->withErrors(['save' => 'Gagal menyimpan data pelanggan. Silakan coba lagi.']);
+        }
+
+        return redirect()->route('bendahara.pengguna.show', $customer)
             ->with('success', 'Data pelanggan berhasil diperbarui.');
     }
 
@@ -93,12 +113,6 @@ class UserController extends Controller
 
         return redirect()->route('bendahara.profile.edit')
             ->with('success', 'Profil berhasil diperbarui.');
-    }
-
-    private function authorizeCustomerProfile(User $user): void
-    {
-        abort_unless(Auth::user()?->role === 'bendahara', 403, 'Akses ditolak.');
-        abort_unless($user->role === 'masyarakat', 404);
     }
 
     private function validatedProfile(Request $request, User $user): array

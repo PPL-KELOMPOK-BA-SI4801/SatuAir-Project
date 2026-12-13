@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -11,6 +13,15 @@ use Tests\TestCase;
 
 class PelangganGagalSimpanTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(DatabaseSeeder::class);
+    }
+
     public function test_database_update_failure_shows_error_and_keeps_customer_data_unchanged(): void
     {
         $bendahara = User::query()->where('email', 'bendahara@gmail.com')->firstOrFail();

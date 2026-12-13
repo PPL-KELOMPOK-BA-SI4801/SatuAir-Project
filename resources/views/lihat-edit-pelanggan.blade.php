@@ -69,17 +69,17 @@
                     <div class="field">
                         <label for="name">Nama lengkap</label>
                         <input dusk="field-name" id="name" name="name" value="{{ old('name', $customer->name) }}" @disabled(!$editable) required maxlength="255" autocomplete="name">
+                        @error('name')<p dusk="error-name" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">
                         <label for="email">Email</label>
                         <input dusk="field-email" id="email" name="email" type="email" value="{{ old('email', $customer->email) }}" @disabled(!$editable) required maxlength="255" autocomplete="email">
+                        @error('email')<p dusk="error-email" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">
                         <label for="phone">Nomor telepon</label>
                         <input dusk="field-phone" id="phone" name="phone" type="tel" value="{{ old('phone', $customer->phone) }}" @disabled(!$editable) maxlength="30" autocomplete="tel">
-                        @error('phone')
-                            <p dusk="error-phone" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>
-                        @enderror
+                        @error('phone')<p dusk="error-phone" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">
                         <label>ID pelanggan</label>
@@ -89,6 +89,7 @@
                     <div class="field full">
                         <label for="address">Alamat</label>
                         <textarea dusk="field-address" id="address" name="address" @disabled(!$editable) maxlength="1000" autocomplete="street-address">{{ old('address', $customer->address) }}</textarea>
+                        @error('address')<p dusk="error-address" class="hint" style="color:#b91c1c" role="alert">{{ $message }}</p>@enderror
                     </div>
                 </div>
                 <div class="actions">
