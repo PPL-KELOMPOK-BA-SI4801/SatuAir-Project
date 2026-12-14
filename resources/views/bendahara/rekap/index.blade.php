@@ -117,7 +117,7 @@
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="p-6 border-b border-gray-100">
                 <h2 class="text-lg font-bold text-[#12345A]">Daftar Transaksi</h2>
-                <p class="text-xs text-gray-500">{{ $rekap['jumlahTransaksi'] }} transaksi pada periode ini</p>
+                <p class="text-xs text-gray-500" data-testid="jumlah-transaksi">{{ $rekap['jumlahTransaksi'] }} transaksi pada periode ini</p>
             </div>
 
             @if($rekap['jumlahTransaksi'] === 0)
@@ -130,7 +130,7 @@
                 @endif
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table class="w-full text-left text-xs" data-testid="rekap-transaksi">
                         <thead class="bg-[#F5F7FA] text-gray-600 uppercase font-semibold border-b border-gray-100">
                             <tr>
                                 <th class="py-3 px-4">Tanggal</th>

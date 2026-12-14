@@ -10,6 +10,7 @@ normal, exception, input/output dan daftar AT yang berulang bukan tes tambahan.
 | Saptya | PBI-7 | PBI-01 Registrasi, login, logout Masyarakat | RegistrasiLoginTest.php | 01-07 |
 | Saptya | PBI-8 | PBI-02 Pengaturan hak akses | AccessControlTest.php | 01-08 |
 | Niswah | PBI-3 | PBI-11 Riwayat input meter | RiwayatMeterTest.php | 01-02 |
+| Niswah | PBI-24 | PBI-23 Rekap pendapatan dan pengeluaran per periode | RekapKeuanganTest.php | 01-07 |
 | Zahwah | PBI-9 | PBI-05 Filter pengguna berdasarkan peran | FilterPenggunaTest.php | 01-08 |
 | Zahwah | PBI-10 | PBI-06 Lihat dan ubah detail pelanggan | DetailPelangganTest.php | 01-08 |
 | Fadhil | PBI-1 | PBI-09 Perhitungan selisih meter | PemakaianMeterTest.php | 01-09 |
@@ -62,6 +63,7 @@ php artisan dusk --group="PBI-1,PBI-2" --browse
 php artisan dusk --group="PBI-7,PBI-8" --browse
 # Niswah
 php artisan dusk --group=PBI-3 --browse
+php artisan dusk --group=PBI-24 --browse
 # Zahwah
 php artisan dusk --group="PBI-9,PBI-10" --browse
 # Satu kasus, contoh persetujuan pemeriksaan
