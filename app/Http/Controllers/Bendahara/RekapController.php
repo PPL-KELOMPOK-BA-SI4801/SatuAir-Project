@@ -26,6 +26,37 @@ class RekapController extends Controller
         $this->authorizeBendahara();
 
         // ===== PBI-23: Validasi filter periode (E-04) =====
+        $validator = $this->periodFilterValidator($request);
+        if ($validator->fails()) {
+            return redirect()->route('bendahara.rekap.index')->withErrors($validator)->withInput();
+        }
+
+        $filter = $this->periodFilter($request);
+
+        // ===== PBI-23: Ambil transaksi & hitung ringkasan (E-05 ditangani di sini) =====
+        $rekap = null;
+        $loadError = false;
+        try {
+            $rekap = $this->buildRekapPeriode($filter, $request);
+        } catch (QueryException $e) {
+            report($e);
+            $loadError = true;
+        }
+
+        return view('bendahara.rekap.index', array_merge($this->arsipTahunan(), [
+            'filter' => $filter,
+            'isFiltered' => (bool) array_filter($filter),
+            'rekap' => $rekap,
+            'loadError' => $loadError,
+        ]));
+    }
+
+    /**
+     * PBI-23: Aturan filter periode. Filter boleh dipakai sendiri-sendiri
+     * (tanggal saja / bulan saja / tahun saja) atau dikombinasikan.
+     */
+    private function periodFilterValidator(Request $request): \Illuminate\Validation\Validator
+    {
         $validator = Validator::make($request->only(['tanggal', 'bulan', 'tahun']), [
             'tanggal' => ['nullable', 'date_format:Y-m-d'],
             'bulan' => ['nullable', 'integer', 'between:1,12'],
@@ -38,73 +69,74 @@ class RekapController extends Controller
             'tahun.between' => 'Tahun harus antara 2000 sampai 2100.',
         ]);
 
-        // Filter boleh dipakai sendiri-sendiri (tanggal saja / bulan saja / tahun saja)
-        // atau dikombinasikan. Kombinasi ditolak hanya jika saling bertentangan,
-        // misalnya tanggal 11-06-2026 tetapi bulan yang dipilih Agustus.
-        $validator->after(function ($validator) use ($request) {
-            if (!$request->filled('tanggal') || $validator->errors()->isNotEmpty()) {
-                return;
-            }
+        $validator->after(fn ($validator) => $this->validateTanggalSesuaiBulanTahun($validator, $request));
 
-            $tanggal = \DateTime::createFromFormat('!Y-m-d', $request->input('tanggal'));
-            if (!$tanggal) {
-                return;
-            }
+        return $validator;
+    }
 
-            if ($request->filled('bulan') && (int) $tanggal->format('n') !== (int) $request->input('bulan')) {
-                $validator->errors()->add('bulan', 'Tanggal yang dipilih tidak berada pada bulan yang dipilih.');
-            }
-            if ($request->filled('tahun') && (int) $tanggal->format('Y') !== (int) $request->input('tahun')) {
-                $validator->errors()->add('tahun', 'Tanggal yang dipilih tidak berada pada tahun yang dipilih.');
-            }
-        });
-
-        if ($validator->fails()) {
-            return redirect()->route('bendahara.rekap.index')->withErrors($validator)->withInput();
+    /**
+     * Kombinasi ditolak hanya jika saling bertentangan,
+     * misalnya tanggal 11-06-2026 tetapi bulan yang dipilih Agustus.
+     */
+    private function validateTanggalSesuaiBulanTahun($validator, Request $request): void
+    {
+        $tanggal = \DateTime::createFromFormat('!Y-m-d', (string) $request->input('tanggal'));
+        if (!$request->filled('tanggal') || !$tanggal || $validator->errors()->isNotEmpty()) {
+            return;
         }
 
-        $filter = [
+        $checks = [
+            'bulan' => ['n', 'Tanggal yang dipilih tidak berada pada bulan yang dipilih.'],
+            'tahun' => ['Y', 'Tanggal yang dipilih tidak berada pada tahun yang dipilih.'],
+        ];
+        foreach ($checks as $field => [$format, $message]) {
+            if ($request->filled($field) && (int) $tanggal->format($format) !== (int) $request->input($field)) {
+                $validator->errors()->add($field, $message);
+            }
+        }
+    }
+
+    private function periodFilter(Request $request): array
+    {
+        return [
             'tanggal' => $request->input('tanggal'),
             'bulan' => $request->filled('bulan') ? (int) $request->input('bulan') : null,
             'tahun' => $request->filled('tahun') ? (int) $request->input('tahun') : null,
         ];
-        $isFiltered = $filter['tanggal'] || $filter['bulan'] || $filter['tahun'];
+    }
 
-        // ===== PBI-23: Ambil transaksi & hitung ringkasan (E-05 ditangani di sini) =====
-        $rekap = null;
-        $loadError = false;
-        try {
-            $rekap = $this->buildRekapPeriode($filter, $request);
-        } catch (QueryException $e) {
-            report($e);
-            $loadError = true;
-        }
-
+    /**
+     * Data arsip pendapatan tahunan dan kunci buku (fitur sebelumnya, tidak diubah).
+     */
+    private function arsipTahunan(): array
+    {
         $currentYear = (int) now()->year;
         $previousYear = $currentYear - 1;
-        $currentLocked = YearlySnapshot::query()->where('year', $currentYear)->where('is_locked', true)->first();
-        $previousLocked = YearlySnapshot::query()->where('year', $previousYear)->where('is_locked', true)->first();
-        $revenueThisYear = YearlySnapshot::revenueForYear($currentYear);
-        $revenuePreviousYear = YearlySnapshot::revenueForYear($previousYear);
-        $monthlyThisYear = YearlySnapshot::monthlyRevenueForYear($currentYear);
-        $monthlyPreviousYear = YearlySnapshot::monthlyRevenueForYear($previousYear);
-        $arrears = WaterBill::query()->with('user')->where('status', 'unpaid')
-            ->orderBy('year')->orderBy('billing_period')->get();
         $activePeriod = BillingPeriod::query()->where('status', 'active')->first();
-        $activeMonth = $activePeriod && (int) $activePeriod->year === $currentYear ? (int) $activePeriod->month : null;
-        $lastClosedMonth = (int) (BillingPeriod::query()->where('year', $currentYear)->where('status', 'closed')->max('month') ?? 0);
-        $namaBulan = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
+        $activeMonth = null;
+        if ($activePeriod && (int) $activePeriod->year === $currentYear) {
+            $activeMonth = (int) $activePeriod->month;
+        }
 
-        return view('bendahara.rekap.index', compact(
-            'currentYear', 'previousYear', 'currentLocked', 'previousLocked',
-            'revenueThisYear', 'revenuePreviousYear', 'monthlyThisYear', 'monthlyPreviousYear',
-            'arrears', 'activeMonth', 'lastClosedMonth', 'namaBulan',
-            'filter', 'isFiltered', 'rekap', 'loadError'
-        ));
+        return [
+            'currentYear' => $currentYear,
+            'previousYear' => $previousYear,
+            'currentLocked' => YearlySnapshot::query()->where('year', $currentYear)->where('is_locked', true)->first(),
+            'previousLocked' => YearlySnapshot::query()->where('year', $previousYear)->where('is_locked', true)->first(),
+            'revenueThisYear' => YearlySnapshot::revenueForYear($currentYear),
+            'revenuePreviousYear' => YearlySnapshot::revenueForYear($previousYear),
+            'monthlyThisYear' => YearlySnapshot::monthlyRevenueForYear($currentYear),
+            'monthlyPreviousYear' => YearlySnapshot::monthlyRevenueForYear($previousYear),
+            'arrears' => WaterBill::query()->with('user')->where('status', 'unpaid')
+                ->orderBy('year')->orderBy('billing_period')->get(),
+            'activeMonth' => $activeMonth,
+            'lastClosedMonth' => (int) (BillingPeriod::query()->where('year', $currentYear)->where('status', 'closed')->max('month') ?? 0),
+            'namaBulan' => [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ],
+        ];
     }
 
     /**
