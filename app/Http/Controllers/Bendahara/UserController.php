@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Database\QueryException;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -38,14 +40,19 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->paginate(20)->withQueryString();
+        try {
+            $users = $query->paginate(20)->withQueryString();
+        } catch (QueryException $exception) {
+            report($exception);
+            return response()->view('errors.database', ['message' => 'Data pengguna gagal dimuat. Silakan coba lagi.'], 503);
+        }
 
         return view('bendahara.users.index', compact('users'));
     }
 
-    public function showCustomer(User $user)
+    public function showCustomer(string $user)
     {
-        $this->authorizeCustomerProfile($user);
+        $user = $this->findCustomer($user);
 
         return view('lihat-edit-pelanggan', [
             'customer' => $user,
@@ -54,9 +61,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function editCustomerProfile(User $user)
+    public function editCustomerProfile(string $user)
     {
-        $this->authorizeCustomerProfile($user);
+        $user = $this->findCustomer($user);
 
         return view('lihat-edit-pelanggan', [
             'customer' => $user,
@@ -65,10 +72,18 @@ class UserController extends Controller
         ]);
     }
 
-    public function updateCustomerProfile(Request $request, User $user)
+    public function updateCustomerProfile(Request $request, string $user)
     {
-        $this->authorizeCustomerProfile($user);
-        $user->update($this->validatedProfile($request, $user));
+        $user = $this->findCustomer($user);
+        $validated = $this->validatedProfile($request, $user);
+        try {
+            $user->update($validated);
+        } catch (Throwable $exception) {
+            report($exception);
+            return redirect()->route('bendahara.pengguna.profile.edit', $user)
+                ->withInput($request->only(['name', 'email', 'phone', 'address']))
+                ->withErrors(['save' => 'Gagal menyimpan data pelanggan. Silakan coba lagi.']);
+        }
 
         return redirect()->route('bendahara.pengguna.show', $user)
             ->with('success', 'Data pelanggan berhasil diperbarui.');
@@ -95,10 +110,15 @@ class UserController extends Controller
             ->with('success', 'Profil berhasil diperbarui.');
     }
 
-    private function authorizeCustomerProfile(User $user): void
+    private function findCustomer(string $id): User
     {
         abort_unless(Auth::user()?->role === 'bendahara', 403, 'Akses ditolak.');
-        abort_unless($user->role === 'masyarakat', 404);
+        $customer = User::query()->where('role', 'masyarakat')->find($id);
+        if (! $customer) {
+            abort(response()->view('errors.customer-not-found', status: 404));
+        }
+
+        return $customer;
     }
 
     private function validatedProfile(Request $request, User $user): array
@@ -106,9 +126,9 @@ class UserController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'regex:/^[0-9+\-\s()]+$/', 'min:8', 'max:30'],
             'address' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ], ['phone.regex' => 'Nomor telepon hanya boleh berisi angka.']);
     }
 
     /**

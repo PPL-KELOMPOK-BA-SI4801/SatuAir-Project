@@ -1,66 +1,247 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SatuAir
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi layanan air BUMDes berbasis Laravel. README ini menjadi panduan anggota
+kelompok untuk menyiapkan dan menjalankan automatic testing Laravel Dusk pada Windows.
 
-## About Laravel
+Paket pengujian Sprint 1 berisi **51 test case untuk 7 PBI**, mengikuti deskripsi Jira tim.
+Nomor fitur PBI dan key Jira berbeda; opsi `-Group` selalu menggunakan **key Jira**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Sprint 2: PBI-21 — Daftar dan rincian tunggakan dapat dibuka
+melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada.
+Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
+(key Jira **PBI-22**). Rincian kebutuhan dan skenario tersedia pada issue Jira PBI-22.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 1. Prasyarat
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Windows dengan PowerShell, Git, dan Composer.
+- PHP CLI **8.2 atau lebih baru** dengan ekstensi yang dibutuhkan Composer, termasuk
+  `pdo_mysql`, `curl`, `mbstring`, `fileinfo`, `zip`, `dom`, dan `xml`.
+- Google Chrome terpasang.
+- MySQL pada XAMPP aktif di `127.0.0.1:3306`. Apache tidak diperlukan oleh runner Dusk.
+- Akses internet untuk instalasi dependency/ChromeDriver serta aset Tailwind,
+  Alpine.js, dan font yang masih menggunakan CDN pada aplikasi.
 
-## Learning Laravel
+Periksa terminal yang dipakai:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```powershell
+php -v
+composer --version
+git --version
+where.exe php
+```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Pengujian pada laporan telah dijalankan dengan PHP 8.4.27, Laravel 12, Dusk 8.8,
+dan MariaDB XAMPP 10.4.32. Hasil pada laptop masing-masing tetap perlu diverifikasi.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 2. Ambil kode dan pasang dependency
 
-## Laravel Sponsors
+Jika belum memiliki repository:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```powershell
+git clone https://github.com/PPL-KELOMPOK-BA-SI4801/SatuAir-Project.git
+cd SatuAir-Project
+```
 
-### Premium Partners
+Jika sudah memiliki repository, simpan perubahan lokal terlebih dahulu sebelum
+berpindah branch. Dari folder repository, ambil versi `main` terbaru:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+```powershell
+git fetch origin
+git switch main
+git pull --ff-only origin main
+```
 
-## Contributing
+Lalu jalankan dari **root repository**, yaitu folder yang berisi file `artisan`:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```powershell
+composer install
 
-## Code of Conduct
+# Hanya membuat konfigurasi bila .env belum tersedia.
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+    php artisan key:generate
+}
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+php artisan dusk:chrome-driver --detect
+```
 
-## Security Vulnerabilities
+Gunakan `composer install` beserta dependency development; Dusk berada pada
+`require-dev`. Tidak perlu menyalin `vendor`, `node_modules`, `.env`, atau file
+database dari laptop anggota lain. Halaman yang diuji saat ini memakai aset CDN,
+sehingga setup Dusk ini tidak membutuhkan `npm run dev`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 3. Database percobaan
 
-## License
+Nyalakan **MySQL** di XAMPP Control Panel. Runner memakai konfigurasi berikut:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Pengaturan | Nilai bawaan |
+|---|---|
+| Koneksi | MySQL / MariaDB |
+| Host | `127.0.0.1` |
+| Port MySQL | `3306` |
+| Database pengujian | **`satuair_dusk_jira`** |
+| Username | `root` |
+| Password | Kosong |
+| Server aplikasi pengujian | `http://127.0.0.1:8002` |
+
+Runner akan **membuat database uji bila belum ada**, menjalankan migration di
+database tersebut, dan menyiapkan data contoh untuk setiap test case. Tidak perlu
+mengimpor SQL atau menjalankan seeder secara manual untuk Dusk.
+
+**Isi `satuair_dusk_jira` direset sebelum setiap test case. Jangan menyimpan data
+kerja di database ini.** Database aplikasi biasa, misalnya `satuair`, tetap terpisah.
+Runner tidak mengganti file `.env` dan tidak menjalankan `migrate:fresh` pada
+database kerja. Pengaturan koneksi tes berlaku hanya pada proses pengujian.
+
+Jika akun MySQL lokal memakai username/password berbeda, atur pada terminal yang
+sama sebelum menjalankan tes:
+
+```powershell
+$env:DUSK_DB_USERNAME = "username_mysql_anda"
+$env:DUSK_DB_PASSWORD = "password_mysql_anda"
+```
+
+Akun tersebut harus memiliki izin membuat database uji dan menjalankan migration
+serta reset tabel di dalamnya. Host dan port mengikuti tabel di atas.
+
+Data contoh otomatis meliputi Bendahara, Petugas, dua pelanggan, permission,
+periode aktif bulan berjalan, dan pencatatan sesuai kebutuhan kasus. Data ini
+dibuat di database uji; akun pada database kerja tidak digunakan untuk login tes.
+
+## 4. Menjalankan seluruh automatic testing
+
+Jalankan langsung dari root repository, sesuai perintah pada modul praktikum:
+
+```powershell
+php artisan dusk --browse
+```
+
+Chrome akan terbuka dan digerakkan otomatis dengan jeda **1.000 ms antar aksi**.
+Bootstrap khusus Dusk menyalakan server uji pada port 8002 dan menutupnya ketika selesai.
+Tidak perlu menjalankan `php artisan serve` untuk tes ini. Aplikasi kerja pada
+port 8000 boleh tetap berjalan.
+
+Untuk PBI-21 saja (key Jira PBI-22):
+
+```powershell
+php artisan dusk --group=PBI-22 --browse
+```
+
+Untuk satu skenario memakai flag filter pada modul:
+
+```powershell
+php artisan dusk --filter=test_tc01_daftar_pelanggan_dikelompokkan_dan_total_tunggakan_benar --browse
+```
+
+Ini perintah bawaan Laravel Dusk, tanpa menjalankan script PowerShell.
+`phpunit.dusk.xml` memuat `tests/Browser/bootstrap.php` untuk menyiapkan koneksi,
+server, dan pelindung reset database uji. `--browse` membuka Chrome yang terlihat;
+tanpa flag tersebut konfigurasi proyek ini juga memakai browser terlihat secara
+bawaan. Jeda satu detik sudah otomatis, tidak memerlukan pengaturan terminal.
+
+## 5. Command automatic testing setiap PBI
+
+Tabel berikut adalah paket Sprint 1. Perintah tanpa `--group` menjalankan semua
+file browser pada versi repository, termasuk tes tambahan Sprint 2.
+
+| Anggota | Nomor fitur | Key Jira / grup Dusk | Jumlah tes |
+|---|---|---|---:|
+| Saptya | PBI-01 Registrasi, login, logout Masyarakat | `PBI-7` | 7 |
+| Saptya | PBI-02 Pengaturan hak akses | `PBI-8` | 8 |
+| Niswah | PBI-11 Riwayat input meter | `PBI-3` | 2 |
+| Zahwah | PBI-05 Filter pengguna berdasarkan peran | `PBI-9` | 8 |
+| Zahwah | PBI-06 Melihat dan mengubah detail pelanggan | `PBI-10` | 8 |
+| Fadhil | PBI-09 Menghitung selisih angka meter | `PBI-1` | 9 |
+| Fadhil | PBI-10 Pemeriksaan pemakaian sebelum tagihan | `PBI-2` | 9 |
+| **Total** | | | **51** |
+
+Pilih dan jalankan command sesuai PBI yang ingin diuji:
+
+```powershell
+# Saptya: PBI-01, key Jira PBI-7
+php artisan dusk --group=PBI-7 --browse
+
+# Saptya: PBI-02, key Jira PBI-8
+php artisan dusk --group=PBI-8 --browse
+
+# Niswah: PBI-11, key Jira PBI-3
+php artisan dusk --group=PBI-3 --browse
+
+# Zahwah: PBI-05, key Jira PBI-9
+php artisan dusk --group=PBI-9 --browse
+
+# Zahwah: PBI-06, key Jira PBI-10
+php artisan dusk --group=PBI-10 --browse
+
+# Fadhil: PBI-09, key Jira PBI-1
+php artisan dusk --group=PBI-1 --browse
+
+# Fadhil: PBI-10, key Jira PBI-2
+php artisan dusk --group=PBI-2 --browse
+```
+
+Beberapa PBI dapat digabung dalam satu run. Contoh seluruh tes Fadhil:
+
+```powershell
+php artisan dusk --group="PBI-1,PBI-2" --browse
+```
+
+Untuk menjalankan satu kasus dan melihat data akhirnya di phpMyAdmin:
+
+```powershell
+php artisan dusk --group=PBI-1 --filter=test_tc02_meter_342 --browse
+```
+
+Sesudah kasus ini selesai, pilih database `satuair_dusk_jira` pada phpMyAdmin.
+Tabel `meter_readings` memuat meter awal `317.00` dan meter akhir `342.00` untuk
+pencatatan baru. Hasil pemakaian adalah `25.00`. Run berikutnya akan mereset fixture.
+
+## 6. Membaca hasil dan bukti Jira
+
+Tes berhasil jika terminal menampilkan semua kasus lulus, tanpa failed/error/skipped,
+dan ringkasan seperti `OK (51 tests, 392 assertions)` untuk paket lengkap yang
+tercatat pada laporan. Jumlah assertion dapat berubah jika tes diperbarui.
+Pada kasus negatif, penolakan input/akses yang benar berarti **tes lulus**.
+
+| Bukti | Lokasi |
+|---|---|
+| Kode tes per PBI | `tests/Browser/*Test.php` |
+| Screenshot per kasus | `tests/Browser/screenshots/PBI-<key>-TC<nomor>.png` |
+| Screenshot ketika gagal | `tests/Browser/screenshots/failure-*.png` |
+| Hasil tes | Terminal tempat `php artisan dusk` dijalankan |
+| Laporan JUnit opsional | Tambahkan `--log-junit=tests/Browser/artifacts/junit.xml` |
+| Log server uji | `tests/Browser/artifacts/server-<waktu>.*.log` |
+
+Screenshot dan log dibuat pada laptop yang menjalankan tes dan diabaikan Git.
+Untuk bukti Jira, unggah hasil run yang lulus sesuai key dan TC masing-masing.
+Folder cache, session, compiled views, database lokal, dan dependency tidak ikut
+dibagikan melalui Git. Placeholder `.gitignore` tetap menjaga struktur folder.
+
+Tes server Unit/Feature adalah suite terpisah dari browser Dusk:
+
+```powershell
+php vendor/bin/phpunit --do-not-cache-result
+```
+
+## 7. Kendala umum
+
+| Kendala | Penanganan |
+|---|---|
+| `php` / Composer tidak ditemukan atau versi PHP tidak cocok | Periksa `where.exe php`, PATH, versi PHP, dan ekstensi pada PHP CLI yang aktif. |
+| `could not find driver` | Aktifkan `pdo_mysql` pada PHP CLI yang dipakai terminal. |
+| MySQL menolak koneksi | Nyalakan MySQL XAMPP di port 3306; periksa kredensial `DUSK_DB_USERNAME` / `DUSK_DB_PASSWORD`. |
+| ChromeDriver tidak cocok dengan Chrome | Jalankan kembali `php artisan dusk:chrome-driver --detect` setelah Chrome diperbarui. |
+| Port 8002 sudah dipakai | Hentikan server uji sebelumnya. Jangan menyalakan dua run Dusk bersamaan. |
+| File `run.lock` sedang dipakai | Ada run Dusk yang belum selesai. Tutup melalui terminal run tersebut sebelum memulai run baru. |
+| Login/tab role atau styling tidak dimuat | Periksa internet dan akses CDN Alpine.js/Tailwind. |
+| Ada `.env.dusk` / `.env.dusk.local` | Konfigurasi tes sudah otomatis. File tersebut tidak diperlukan; Laravel Dusk standar dapat menukar `.env` jika file itu tersedia. |
+| Pesan guard database | Jalankan `php artisan dusk` dari root proyek dengan `phpunit.dusk.xml`; nama database tes harus tepat `satuair_dusk_jira`. |
+| Tes gagal | Baca log terminal, screenshot `failure-*`, dan log server. Jangan mengganti hasil yang diharapkan hanya agar lulus. |
+
+## Dokumentasi lanjutan
+
+- [Rincian tes dan pemetaan Jira](docs/laravel-dusk-tim.md).
+- [Hasil pengujian yang sudah dijalankan](docs/hasil-dusk-tim.md).
+- [Setup MySQL aplikasi kerja](docs/database-mysql-lokal.md), terpisah dari database Dusk.
+
+Laravel adalah framework open source berlisensi [MIT](https://opensource.org/licenses/MIT).

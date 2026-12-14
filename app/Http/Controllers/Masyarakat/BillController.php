@@ -15,6 +15,7 @@ class BillController extends Controller
         $user = Auth::user();
         abort_unless($user->role === 'masyarakat', 403);
 
+        // Tampilkan tagihan aktif dan arsip yang sudah lunas milik akun ini.
         $query = WaterBill::where('user_id', $user->id)
             ->with(['payment', 'waterMeter']);
 

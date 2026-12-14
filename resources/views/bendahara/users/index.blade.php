@@ -25,7 +25,7 @@
         <form method="GET" action="{{ route('bendahara.pengguna.index') }}" class="flex flex-col sm:flex-row sm:items-end gap-2">
             <div class="w-full sm:w-48">
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Peran</label>
-                <select name="role" class="w-full rounded-lg border border-slate-300 focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] py-2 px-3 text-sm" aria-label="Filter berdasarkan peran">
+                <select dusk="filter-role" name="role" class="w-full rounded-lg border border-slate-300 focus:border-[#1976D2] focus:ring-1 focus:ring-[#1976D2] py-2 px-3 text-sm" aria-label="Filter berdasarkan peran">
                     <option value="">Semua Peran</option>
                     <option value="bendahara" {{ request('role') === 'bendahara' ? 'selected' : '' }}>Admin/Bendahara</option>
                     <option value="petugas" {{ request('role') === 'petugas' ? 'selected' : '' }}>Petugas</option>
@@ -33,7 +33,7 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
-                <button type="submit" class="px-4 py-2 bg-[#1976D2] hover:bg-[#1565C0] text-white text-sm font-semibold rounded-lg transition">
+                <button dusk="btn-filter" type="submit" class="px-4 py-2 bg-[#1976D2] hover:bg-[#1565C0] text-white text-sm font-semibold rounded-lg transition">
                     Filter
                 </button>
                 @if(request()->filled('role'))
@@ -59,7 +59,7 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table dusk="tabel-pengguna" class="w-full text-left text-xs">
                     <thead class="bg-[#F5F7FA] text-gray-600 font-semibold uppercase tracking-wider border-b border-gray-100">
                         <tr>
                             <th class="px-4 py-3">Nama</th>
@@ -87,10 +87,10 @@
                                 <td class="px-4 py-3 text-gray-600">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</td>
                                 <td class="px-4 py-3 text-right">
                                     @if($user->role === 'masyarakat')
-                                        <a href="{{ route('bendahara.pengguna.show', $user->id) }}" class="px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 rounded-lg transition">
+                                        <a dusk="btn-detail-{{ $user->id }}" href="{{ route('bendahara.pengguna.show', $user->id) }}" class="px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 rounded-lg transition">
                                             Detail
                                         </a>
-                                        <a href="{{ route('bendahara.pengguna.profile.edit', $user->id) }}" class="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 rounded-lg transition">
+                                        <a dusk="btn-edit-{{ $user->id }}" href="{{ route('bendahara.pengguna.profile.edit', $user->id) }}" class="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 rounded-lg transition">
                                             Edit
                                         </a>
                                         <a href="{{ route('bendahara.pengguna.edit', $user->id) }}" class="px-2 py-1 text-slate-500 hover:text-slate-700 text-[10px] font-medium transition">

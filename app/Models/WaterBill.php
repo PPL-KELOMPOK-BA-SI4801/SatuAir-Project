@@ -121,6 +121,16 @@ class WaterBill extends Model
     }
 
     /**
+     * Tunggakan PBI-21: belum lunas dan melewati tanggal jatuh tempo di Jakarta.
+     * Membaca daftar ini tidak mengubah status tagihan atau pembayaran.
+     */
+    public function scopeInArrears(Builder $query, ?string $asOf = null): Builder
+    {
+        return $query->whereIn('water_bills.status', ['unpaid', 'overdue'])
+            ->where('water_bills.due_date', '<', $asOf ?? today('Asia/Jakarta')->toDateString());
+    }
+
+    /**
      * Scope: Filter tagihan berdasarkan tahun.
      */
     public function scopeByYear(Builder $query, int $year): Builder
