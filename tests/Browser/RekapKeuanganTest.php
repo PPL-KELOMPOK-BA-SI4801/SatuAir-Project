@@ -29,6 +29,13 @@ use Tests\Browser\Support\TeamDuskTestCase;
 #[Group('PBI-24')]
 class RekapKeuanganTest extends TeamDuskTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // PBI-23 memakai akun Bendahara sesuai data aplikasi.
+        $this->bendahara->update(['email' => 'bendahara@gmail.com']);
+    }
+
     private function indexUrl(): string
     {
         return '/bendahara/rekap';
