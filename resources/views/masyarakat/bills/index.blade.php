@@ -132,7 +132,7 @@
                                         <span class="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-700 font-semibold rounded-lg text-xs">Menunggu Konfirmasi</span>
                                     @elseif($bill->status === 'unpaid' && $bill->payment?->status === 'pending')
                                         <a href="{{ route('masyarakat.payments.instruction', $bill->payment->id) }}" class="inline-flex items-center px-3 py-1 bg-amber-100 text-amber-800 font-bold rounded-lg text-xs">Lanjutkan</a>
-                                    @elseif($bill->status === 'unpaid' && $isCurrentPeriod)
+                                    @elseif($bill->status === 'unpaid')
                                         <a href="{{ route('masyarakat.payments.create', $bill->id) }}" class="inline-flex items-center px-3 py-1 bg-[#1976D2] hover:bg-[#1565C0] text-white font-bold rounded-lg text-xs transition">
                                             Bayar
                                         </a>
@@ -201,7 +201,7 @@
                                 <span class="flex-1 text-center py-2 bg-blue-50 text-blue-700 font-semibold rounded-xl text-xs">Menunggu Konfirmasi</span>
                             @elseif($bill->status === 'unpaid' && $bill->payment?->status === 'pending')
                                 <a href="{{ route('masyarakat.payments.instruction', $bill->payment->id) }}" class="flex-1 text-center py-2 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs">Lanjutkan Pembayaran</a>
-                            @elseif($bill->status === 'unpaid' && $isCurrentPeriod)
+                            @elseif($bill->status === 'unpaid')
                                 <a href="{{ route('masyarakat.payments.create', $bill->id) }}" class="flex-1 text-center py-2 bg-[#1976D2] hover:bg-[#1565C0] text-white font-bold rounded-xl text-xs transition">
                                     Bayar Sekarang
                                 </a>

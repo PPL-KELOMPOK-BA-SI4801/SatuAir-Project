@@ -78,5 +78,25 @@
         </div>
         <div class="p-4">{{ $meters->links() }}</div>
     </div>
+
+    @if($customersWithoutMeter->isNotEmpty())
+        <section class="bg-white rounded-2xl shadow-sm border border-amber-200 overflow-hidden">
+            <div class="p-5 border-b border-amber-100">
+                <h2 class="font-bold text-[#12345A]">Warga belum memiliki meter aktif</h2>
+                <p class="mt-1 text-sm text-gray-500">Warga tetap ditampilkan, tetapi pencatatan dan tagihan belum tersedia sampai meter dipasang oleh Bendahara.</p>
+            </div>
+            <div class="divide-y divide-gray-100">
+                @foreach($customersWithoutMeter as $customer)
+                    <div class="flex items-center justify-between gap-4 px-5 py-3">
+                        <div>
+                            <p class="font-semibold text-[#12345A]">{{ $customer->name }}</p>
+                            <p class="text-xs text-gray-500">{{ $customer->customer_id ?? $customer->email }}</p>
+                        </div>
+                        <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Belum terpasang</span>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
 </div>
 @endsection

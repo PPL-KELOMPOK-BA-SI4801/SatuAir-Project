@@ -150,7 +150,7 @@
 
             {{-- Aksi --}}
             <div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
-                @if($bill->status === 'unpaid' && $activePeriod?->billing_period === $bill->billing_period && !$paymentAwaitingConfirmation && !$paymentAwaitingSubmission)
+                @if($bill->status === 'unpaid' && !$paymentAwaitingConfirmation && !$paymentAwaitingSubmission)
                     <a href="{{ route('masyarakat.payments.create', $bill->id) }}" class="w-full sm:flex-1 py-3 px-4 bg-[#1976D2] hover:bg-[#1565C0] text-white text-center font-bold text-sm rounded-xl shadow-sm transition">
                         💳 Bayar Sekarang Secara Online
                     </a>

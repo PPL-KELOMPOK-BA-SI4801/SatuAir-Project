@@ -61,7 +61,7 @@ class PaymentManagementTest extends TeamDuskTestCase
 
         $this->browse(function (Browser $browser) use ($rinaPayment, $rinaBill, $budiPayment, $budiBill) {
             $this->login($browser, $this->bendahara)->visit('/bendahara/pembayaran')
-                ->click('form:has(input[name="payment_id"][value="'.$rinaPayment->id.'"]) button')
+                ->click('@confirm-payment-'.$rinaPayment->id)
                 ->waitForText('Pembayaran warga berhasil dikonfirmasi.');
             $this->assertDatabaseHas('payments', ['id' => $rinaPayment->id, 'status' => 'verified']);
             $this->assertDatabaseHas('water_bills', ['id' => $rinaBill->id, 'status' => 'paid']);
