@@ -8,7 +8,10 @@ use App\Models\Complaint;
 use App\Models\ComplaintCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ComplaintController extends Controller
 {
@@ -77,16 +80,26 @@ class ComplaintController extends Controller
             $photoPath = $request->file('photo')->store('complaint-photos', 'public');
         }
 
-        $complaint = Complaint::create([
-            'user_id'     => $user->id,
-            'category_id' => $request->category_id,
-            'area_id'     => $request->area_id,
-            'location'    => $request->location,
-            'description' => $request->description,
-            'photo'       => $photoPath,
-            'occurred_at' => $request->occurred_at ?? now(),
-            'status'      => 'pending',
-        ]);
+        try {
+            $complaint = DB::transaction(fn () => Complaint::create([
+                'user_id'     => $user->id,
+                'category_id' => $request->category_id,
+                'area_id'     => $request->area_id,
+                'location'    => $request->location,
+                'description' => $request->description,
+                'photo'       => $photoPath,
+                'occurred_at' => $request->occurred_at ?? now(),
+                'status'      => 'pending',
+            ]));
+        } catch (Throwable $exception) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+
+            report($exception);
+
+            return back()->withInput()->with('error', 'Pengaduan gagal dikirim. Silakan coba kembali.');
+        }
 
         return redirect()
             ->route('masyarakat.complaints.index')

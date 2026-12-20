@@ -7,15 +7,51 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Builder;
-use App\Models\Concerns\DefinesAttributeConfiguration;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WaterBill extends Model
 {
-    use HasFactory, DefinesAttributeConfiguration;
+    use HasFactory;
+    use SoftDeletes;
 
-    protected static function attributeConfigurationKey(): string
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'user_id',
+        'water_meter_id',
+        'billing_period',
+        'previous_reading',
+        'current_reading',
+        'usage_m3',
+        'rate_per_m3',
+        'admin_fee',
+        'total_amount',
+        'due_date',
+        'status',
+        'year',
+        'created_by',
+        'meter_reading_id',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        return 'model_attributes.water_bill';
+        return [
+            'due_date' => 'date',
+            'previous_reading' => 'decimal:2',
+            'current_reading' => 'decimal:2',
+            'usage_m3' => 'decimal:2',
+            'rate_per_m3' => 'decimal:2',
+            'admin_fee' => 'decimal:2',
+            'total_amount' => 'decimal:2',
+        ];
     }
 
     // ==================== Relationships ====================
@@ -52,6 +88,11 @@ class WaterBill extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function reading(): BelongsTo
+    {
+        return $this->belongsTo(MeterReading::class, 'meter_reading_id')->withTrashed();
+    }
+
     // ==================== Scopes ====================
 
     /**
@@ -77,6 +118,16 @@ class WaterBill extends Model
     {
         return $query->where('status', 'unpaid')
                      ->where('due_date', '<', now());
+    }
+
+    /**
+     * Tunggakan PBI-21: belum lunas dan melewati tanggal jatuh tempo di Jakarta.
+     * Membaca daftar ini tidak mengubah status tagihan atau pembayaran.
+     */
+    public function scopeInArrears(Builder $query, ?string $asOf = null): Builder
+    {
+        return $query->whereIn('water_bills.status', ['unpaid', 'overdue'])
+            ->where('water_bills.due_date', '<', $asOf ?? today('Asia/Jakarta')->toDateString());
     }
 
     /**
