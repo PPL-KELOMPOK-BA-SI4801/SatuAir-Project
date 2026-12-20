@@ -1,4 +1,4 @@
-// Jalankan dengan SQLite baru berisi Pbi09DemoSeeder dan server terpisah; lihat docs/PBI-09.md.
+// Jalankan hanya dengan database demo terpisah yang berisi Pbi09DemoSeeder dan server uji.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');

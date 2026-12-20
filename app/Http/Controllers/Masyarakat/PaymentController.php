@@ -174,6 +174,10 @@ class PaymentController extends Controller
 
         DB::transaction(function () use ($id, $user) {
             $lockedPayment = Payment::query()->where('user_id', $user->id)->lockForUpdate()->findOrFail($id);
+            $bill = WaterBill::query()->whereKey($lockedPayment->water_bill_id)->lockForUpdate()->firstOrFail();
+            abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah tidak dapat dibayar.');
+            abort_unless(BillingPeriod::query()->where('billing_period', $bill->billing_period)->where('status', 'active')->exists(), 403, 'Pembayaran hanya tersedia untuk periode aktif.');
+
             if ($lockedPayment->status !== 'pending' || $lockedPayment->paid_at) {
                 return;
             }
@@ -197,14 +201,20 @@ class PaymentController extends Controller
         $user = Auth::user();
         abort_unless($user->role === 'masyarakat', 403);
 
-        $payment = Payment::where('user_id', $user->id)
-            ->where('status', 'pending')
-            ->whereNull('paid_at')
-            ->findOrFail($id);
+        $billId = DB::transaction(function () use ($id, $user) {
+            $payment = Payment::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+            $bill = WaterBill::query()->whereKey($payment->water_bill_id)->lockForUpdate()->firstOrFail();
 
-        $billId = $payment->water_bill_id;
+            abort_unless($payment->status === 'pending' && $payment->paid_at === null, 422, 'Pembayaran ini sudah tidak dapat dibatalkan.');
+            abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah tidak dapat dibatalkan.');
 
-        $payment->delete();
+            $payment->update(['status' => 'cancelled']);
+
+            return $bill->id;
+        }, 3);
 
         return redirect()
             ->route('masyarakat.bills.show', $billId)

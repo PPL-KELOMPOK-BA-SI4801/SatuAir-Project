@@ -21,6 +21,9 @@ use App\Http\Controllers\Bendahara\UserController as BendaharaUserController;
 use App\Http\Controllers\Bendahara\ComplaintController as BendaharaComplaintController;
 use App\Http\Controllers\Bendahara\AccessControlController;
 use App\Http\Controllers\Bendahara\MeterReadingReviewController;
+use App\Http\Controllers\Bendahara\ArrearsController;
+use App\Http\Controllers\Bendahara\BillingNoticeController;
+use App\Http\Controllers\Bendahara\LayananController as BendaharaLayananController;
 
 /*
 |--------------------------------------------------------------------------
@@ -128,6 +131,17 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::post('/pemeriksaan/{review}/finalisasi', [MeterReadingReviewController::class, 'finalize'])->whereNumber('review')->name('reviews.finalize');
     Route::get('/dashboard', [BendaharaDashboardController::class, 'index'])->name('dashboard')->middleware('permission:dashboard.bendahara');
     Route::get('/rekap', [BendaharaRekapController::class, 'index'])->name('rekap.index');
+    Route::get('/rekap/tunggakan', [ArrearsController::class, 'index'])->name('rekap.tunggakan.index');
+    Route::get('/rekap/tunggakan/{customer}', [ArrearsController::class, 'show'])->whereNumber('customer')->name('rekap.tunggakan.show');
+    Route::get('/rekap/tunggakan/{customer}/surat/buat', [BillingNoticeController::class, 'create'])->whereNumber('customer')->name('rekap.surat.create');
+    Route::post('/rekap/tunggakan/{customer}/surat', [BillingNoticeController::class, 'store'])->whereNumber('customer')->name('rekap.surat.store');
+    Route::get('/rekap/surat', [BillingNoticeController::class, 'index'])->name('rekap.surat.index');
+    Route::get('/rekap/surat/{notice}', [BillingNoticeController::class, 'show'])->whereNumber('notice')->name('rekap.surat.show');
+    Route::get('/rekap/surat/{notice}/edit', [BillingNoticeController::class, 'edit'])->whereNumber('notice')->name('rekap.surat.edit');
+    Route::patch('/rekap/surat/{notice}', [BillingNoticeController::class, 'update'])->whereNumber('notice')->name('rekap.surat.update');
+    Route::delete('/rekap/surat/{notice}', [BillingNoticeController::class, 'destroy'])->whereNumber('notice')->name('rekap.surat.destroy');
+    Route::post('/rekap/surat/{notice}/terbitkan', [BillingNoticeController::class, 'issue'])->whereNumber('notice')->name('rekap.surat.issue');
+    Route::get('/rekap/surat/{notice}/cetak', [BillingNoticeController::class, 'print'])->whereNumber('notice')->name('rekap.surat.print');
     Route::post('/rekap/lock', [BendaharaRekapController::class, 'lock'])->name('rekap.lock');
     Route::get('/pembayaran', [BendaharaRekapController::class, 'pembayaran'])->name('pembayaran');
     Route::post('/pembayaran', [BendaharaRekapController::class, 'storePembayaran'])->name('pembayaran.store');
@@ -139,6 +153,10 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::get('/pengguna/{user}/edit', [BendaharaUserController::class, 'edit'])->name('pengguna.edit')->middleware('permission:users.manage');
     Route::put('/pengguna/{user}', [BendaharaUserController::class, 'update'])->name('pengguna.update')->middleware('permission:users.manage');
     Route::get('/pengaduan', [BendaharaComplaintController::class, 'index'])->name('complaints.index');
+
+    // PBI-24: Pemutusan & penyambungan kembali layanan pelanggan
+    Route::get('/layanan', [BendaharaLayananController::class, 'index'])->name('layanan.index');
+    Route::patch('/layanan/{meterId}', [BendaharaLayananController::class, 'update'])->whereNumber('meterId')->name('layanan.update');
 });
 
 Route::middleware(['auth', 'role:bendahara', 'permission:access.manage'])
