@@ -49,8 +49,9 @@ class BillingNoticeService
     public function cancel(int $id, int $version, User $actor): BillingNotice
     {
         return $this->mutate($id, $version, $actor, function ($notice) {
-            $notice->increment('version');
-            $notice->delete();
+            // Hanya draf yang lolos pemeriksaan status/versi boleh dihapus permanen.
+            // Foreign key cascade menghapus rincian surat, bukan water_bills.
+            $notice->forceDelete();
 
             return $notice;
         });

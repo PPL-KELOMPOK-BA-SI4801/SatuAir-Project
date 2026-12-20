@@ -96,12 +96,12 @@ class BillingNoticeTest extends TestCase
         $this->assertSame($this->october->id, $notice->items->first()->water_bill_id);
     }
 
-    public function test_cancel_soft_deletes_only_draft_and_leaves_items_and_bills(): void
+    public function test_cancel_permanently_deletes_draft_and_items_but_preserves_bills(): void
     {
         $notice = $this->draft();
         $this->delete($this->url('destroy', $notice), ['version' => 1])->assertRedirect($this->url('index'));
-        $this->assertSoftDeleted('billing_notices', ['id' => $notice->id]);
-        $this->assertDatabaseCount('billing_notice_items', 2);
+        $this->assertDatabaseMissing('billing_notices', ['id' => $notice->id]);
+        $this->assertDatabaseCount('billing_notice_items', 0);
         $this->assertDatabaseCount('water_bills', 2);
         $this->get($this->url('index'))->assertOk()->assertDontSee('Budi Santoso');
         $this->get($this->url('show', $notice))->assertNotFound();

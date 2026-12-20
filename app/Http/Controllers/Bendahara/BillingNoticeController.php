@@ -60,7 +60,7 @@ class BillingNoticeController extends Controller
         $input = $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $service->cancel($notice->id, $input['version'], $request->user());
 
-        return redirect()->route('bendahara.rekap.surat.index')->with('success', 'Draf surat berhasil dibatalkan. Tagihan pelanggan tetap tersimpan.');
+        return redirect()->route('bendahara.rekap.surat.index')->with('success', 'Draf surat berhasil dibatalkan dan dihapus permanen beserta rinciannya. Tagihan pelanggan tetap tersimpan.');
     }
 
     public function issue(Request $request, BillingNotice $notice, BillingNoticeService $service): RedirectResponse

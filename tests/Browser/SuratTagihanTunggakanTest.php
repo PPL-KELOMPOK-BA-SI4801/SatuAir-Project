@@ -147,7 +147,8 @@ class SuratTagihanTunggakanTest extends TeamDuskTestCase
             $notice = $this->draft($b);
             $b->press('Batalkan Draf')->acceptDialog()->waitForLocation($this->url('index'))
                 ->assertSee('Draf surat berhasil dibatalkan')->assertMissing('@notice-detail-'.$notice->id);
-            $this->assertSoftDeleted('billing_notices', ['id' => $notice->id]);
+            $this->assertDatabaseMissing('billing_notices', ['id' => $notice->id]);
+            $this->assertDatabaseMissing('billing_notice_items', ['billing_notice_id' => $notice->id]);
             $this->assertDatabaseHas('water_bills', ['id' => $this->september->id, 'deleted_at' => null, 'status' => 'unpaid']);
             $this->assertDatabaseHas('water_bills', ['id' => $this->october->id, 'deleted_at' => null, 'status' => 'overdue']);
             $this->evidence($b, 'PBI-23-TC04-batalkan');

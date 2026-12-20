@@ -23,6 +23,10 @@ disimpan sebagai snapshot sehingga cetak ulang tidak mengikuti perubahan data su
 Jalankan tujuh TC dengan `php artisan dusk --group=PBI-23 --browse`.
 Dialog cetak/Save as PDF diperiksa manual; Dusk memeriksa isi halaman cetak.
 
+Pembatalan draf menghapus surat dan rinciannya secara permanen; tagihan sumber
+tetap tersimpan. Surat terbit tetap dikunci. Kolom `deleted_at` dipertahankan untuk
+kompatibilitas data lama; draf yang dibatalkan sebelum perubahan ini tidak dibersihkan otomatis.
+
 ## 1. Prasyarat
 
 - Windows dengan PowerShell, Git, dan Composer.
