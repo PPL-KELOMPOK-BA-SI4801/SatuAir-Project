@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Models\WaterBill;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ArrearsController extends Controller
@@ -49,19 +51,28 @@ class ArrearsController extends Controller
 
     private function filters(Request $request): array
     {
-        $validated = $request->validate([
-            'search' => ['nullable', 'string', 'max:120'],
+        $validator = Validator::make($request->all(), [
+            'search' => ['bail', 'nullable', 'string', 'max:120', 'not_regex:/^\p{N}+$/u'],
             'period' => ['nullable', 'string', 'regex:/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'list_page' => ['nullable', 'integer', 'min:1', 'max:1000000'],
         ], [
             'search.max' => 'Pencarian maksimal 120 karakter.',
             'search.string' => 'Pencarian harus berupa teks.',
+            'search.not_regex' => 'Pencarian tidak boleh hanya angka. Gunakan nama atau ID pelanggan, misalnya CUST-00002.',
             'period.regex' => 'Periode harus berupa bulan dan tahun yang valid (YYYY-MM).',
             'period.string' => 'Periode harus berupa bulan dan tahun yang valid (YYYY-MM).',
             'page.*' => 'Nomor halaman tidak valid.',
             'list_page.*' => 'Nomor halaman daftar tidak valid.',
         ]);
+        // Jangan kembali ke URL GET yang masih memuat filter tidak valid.
+        if ($validator->fails()) {
+            $redirect = $request->routeIs('bendahara.rekap.tunggakan.show')
+                ? route('bendahara.rekap.tunggakan.show', $request->route('customer'))
+                : route('bendahara.rekap.tunggakan.index');
+            throw (new ValidationException($validator))->redirectTo($redirect);
+        }
+        $validated = $validator->validated();
 
         return array_filter([
             'search' => $validated['search'] ?? null,

@@ -10,6 +10,8 @@ Sprint 2: PBI-21 — Daftar dan rincian tunggakan dapat dibuka
 melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada.
 Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
 (key Jira **PBI-22**). Rincian kebutuhan dan skenario tersedia pada issue Jira PBI-22.
+Pencarian tunggakan menerima nama/ID seperti `CUST-00002`, menolak input yang
+hanya angka, dan menerima maksimal 120 karakter (tepat 120 valid, 121 ditolak).
 
 PBI 22 — Surat tagihan (key Jira **PBI-23**) menyediakan CRUD draf,
 penerbitan, riwayat, dan cetak A4 melalui **Rekap → Surat Tagihan**.

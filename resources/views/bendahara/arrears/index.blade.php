@@ -9,11 +9,11 @@
         <p class="mt-1 text-sm text-slate-500">Pembayaran yang menunggu verifikasi tetap tercatat sebagai tunggakan sampai tagihan dinyatakan lunas.</p>
     </div>
 
-    <form method="GET" action="{{ route('bendahara.rekap.tunggakan.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-2xl border border-slate-200 bg-white p-5" aria-label="Filter tunggakan">
+    <form id="arrears-filter-form" method="GET" action="{{ route('bendahara.rekap.tunggakan.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-2xl border border-slate-200 bg-white p-5" aria-label="Filter tunggakan">
         <div>
             <label for="arrears-search" class="text-sm font-medium text-slate-600">Nama atau ID pelanggan</label>
-            <input id="arrears-search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="120" placeholder="Cari nama atau CUST-00001" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm" dusk="arrears-search">
-            @error('search')<p class="mt-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+            <input id="arrears-search" name="search" value="{{ is_string(old('search', $filters['search'] ?? '')) ? old('search', $filters['search'] ?? '') : '' }}" aria-describedby="arrears-search-error" placeholder="Cari nama atau CUST-00001" class="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm" dusk="arrears-search">
+            <p id="arrears-search-error" dusk="arrears-search-error" class="mt-2 text-sm text-red-600" role="alert" @if(!$errors->has('search')) hidden @endif>{{ $errors->first('search') }}</p>
         </div>
         <div>
             <label for="arrears-period" class="text-sm font-medium text-slate-600">Periode tagihan</label>
@@ -60,4 +60,23 @@
         <div class="p-4">{{ $customers->links() }}</div>
     </div>
 </div>
+<script>
+(() => {
+    const form = document.getElementById('arrears-filter-form');
+    const input = document.getElementById('arrears-search');
+    const error = document.getElementById('arrears-search-error');
+    const validate = () => {
+        const value = input.value.trim();
+        let message = '';
+        if ([...value].length > 120) message = 'Pencarian maksimal 120 karakter.';
+        else if (/^\p{N}+$/u.test(value)) message = 'Pencarian tidak boleh hanya angka. Gunakan nama atau ID pelanggan, misalnya CUST-00002.';
+        error.textContent = message;
+        error.hidden = !message;
+        input.setAttribute('aria-invalid', String(Boolean(message)));
+        return !message;
+    };
+    input.addEventListener('input', validate);
+    form.addEventListener('submit', event => { if (!validate()) { event.preventDefault(); input.focus(); } });
+})();
+</script>
 @endsection

@@ -150,6 +150,27 @@ class TunggakanPelangganTest extends TeamDuskTestCase
                 ->assertQueryStringMissing('search')->assertQueryStringMissing('period');
             $this->assertSummary($browser, 1, 2, 'Rp 225.000,00');
             $this->evidence($browser, 'PBI-22-TC03-reset');
+            $browser->type('search', '4548677')->press('Filter')
+                ->assertSeeIn('@arrears-search-error', 'Pencarian tidak boleh hanya angka.')
+                ->assertQueryStringMissing('search');
+            $this->evidence($browser, 'PBI-22-TC03-angka-ditolak');
+            $browser->type('search', str_repeat('x', 121))->press('Filter')
+                ->assertSeeIn('@arrears-search-error', 'Pencarian maksimal 120 karakter.')
+                ->assertQueryStringMissing('search');
+            $this->evidence($browser, 'PBI-22-TC03-121-karakter');
+            $browser->type('search', str_repeat('x', 120))->press('Filter')
+                ->waitForText('Tidak ada tunggakan yang sesuai dengan pencarian.')
+                ->assertQueryStringHas('search', str_repeat('x', 120))
+                ->assertMissing('@arrears-search-error');
+            // Akses URL langsung melewati JavaScript; server wajib tetap menolak.
+            foreach (['4548677' => 'Pencarian tidak boleh hanya angka.', str_repeat('x', 121) => 'Pencarian maksimal 120 karakter.'] as $search => $message) {
+                $browser->visit($this->indexUrl().'?search='.rawurlencode((string) $search))
+                    ->waitForLocation($this->indexUrl())->assertQueryStringMissing('search')
+                    ->assertSeeIn('@arrears-search-error', $message)->assertInputValue('search', (string) $search);
+                $this->assertHttpStatus($browser, 200);
+            }
+            $browser->type('search', 'CUST-00002')->press('Filter')->waitForText('Budi Santoso')
+                ->assertMissing('@arrears-search-error');
         });
     }
 
