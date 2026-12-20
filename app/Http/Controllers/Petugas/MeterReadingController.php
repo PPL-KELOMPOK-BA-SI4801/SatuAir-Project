@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\BillingPeriod;
 use App\Models\MeterReading;
+use App\Models\User;
 use App\Models\WaterMeter;
 use App\Services\HitungPemakaianMeter;
 use Carbon\Carbon;
@@ -57,7 +58,13 @@ class MeterReadingController extends Controller
 
         $meters = $query->orderBy('meter_number')->paginate(15)->withQueryString();
 
-        return view('petugas.meters.index', compact('meters', 'areas'));
+        $customersWithoutMeter = User::query()
+            ->where('role', 'masyarakat')
+            ->whereDoesntHave('waterMeters', fn ($meters) => $meters->where('status', 'active'))
+            ->when($request->filled('search'), fn ($users) => $users->where('name', 'like', '%' . $request->input('search') . '%'))
+            ->orderBy('name')->get();
+
+        return view('petugas.meters.index', compact('meters', 'areas', 'customersWithoutMeter'));
     }
 
     /**

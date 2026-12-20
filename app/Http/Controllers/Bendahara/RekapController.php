@@ -297,8 +297,6 @@ class RekapController extends Controller
             : null;
         $periodBillCount = WaterBill::query()->where('billing_period', $periode)->count();
         $activeMeterCount = WaterMeter::query()->where('status', 'active')->whereHas('user', fn ($query) => $query->where('role', 'masyarakat'))->count();
-        $allBillsPaid = $activeMeterCount > 0 && $periodBillCount >= $activeMeterCount
-            && !WaterBill::query()->where('billing_period', $periode)->where('status', '!=', 'paid')->exists();
         $lastPeriod = BillingPeriod::query()->orderByDesc('year')->orderByDesc('month')->first();
         $expectedPeriod = $lastPeriod
             ? Carbon::create((int) $lastPeriod->year, (int) $lastPeriod->month, 1)->addMonth()->format('Y-m')
@@ -363,7 +361,7 @@ class RekapController extends Controller
             ]);
         $warga = $warga->concat($wargaTanpaMeter)->values();
 
-        return view('bendahara.pembayaran', compact('warga', 'tahun', 'bulan', 'periode', 'years', 'activePeriod', 'billingPeriod', 'paymentId', 'selectedPayment', 'periodBillCount', 'allBillsPaid', 'canActivate', 'activeMeterCount'));
+        return view('bendahara.pembayaran', compact('warga', 'tahun', 'bulan', 'periode', 'years', 'activePeriod', 'billingPeriod', 'paymentId', 'selectedPayment', 'periodBillCount', 'canActivate', 'activeMeterCount'));
     }
 
     public function storePembayaran(Request $request)
@@ -386,7 +384,6 @@ class RekapController extends Controller
         if ($action === 'confirm') {
             $payment = Payment::query()->with('waterBill')->findOrFail($validated['payment_id'] ?? 0);
             abort_unless($payment->waterBill?->billing_period === $periode, 422, 'Pembayaran tidak sesuai periode yang dipilih.');
-            abort_unless(BillingPeriod::query()->where('billing_period', $periode)->where('status', 'active')->exists(), 422, 'Periode pembayaran ini tidak aktif.');
             abort_unless($payment->status === 'pending' && $payment->paid_at, 422, 'Pembayaran belum menunggu konfirmasi.');
             DB::transaction(function () use ($payment, $bendahara) {
                 $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
@@ -423,7 +420,6 @@ class RekapController extends Controller
             $bill = WaterBill::query()->findOrFail($validated['bill_id'] ?? 0);
             abort_unless($bill->billing_period === $periode, 422, 'Tagihan tidak sesuai periode yang dipilih.');
             abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah lunas.');
-            abort_unless(BillingPeriod::query()->where('billing_period', $periode)->where('status', 'active')->exists(), 422, 'Periode pembayaran ini tidak aktif.');
 
             DB::transaction(function () use ($bill, $bendahara) {
                 $lockedBill = WaterBill::query()->lockForUpdate()->findOrFail($bill->id);
@@ -452,19 +448,31 @@ class RekapController extends Controller
 
         if ($action === 'close') {
             $period = BillingPeriod::query()->where('billing_period', $periode)->where('status', 'active')->firstOrFail();
-            $expectedBills = WaterMeter::query()->where('status', 'active')->whereHas('user', fn ($query) => $query->where('role', 'masyarakat'))->count();
-            $periodBills = WaterBill::query()->where('billing_period', $periode);
-            $unpaidBills = $periodBills->where('status', '!=', 'paid')->exists();
-            $hasAllBills = WaterBill::query()->where('billing_period', $periode)->count() >= $expectedBills && $expectedBills > 0;
-            $pendingPayments = Payment::query()->whereHas('waterBill', fn ($query) => $query->where('billing_period', $periode))
-                ->where('status', 'pending')->whereNotNull('paid_at')->exists();
-            if (!$hasAllBills || $unpaidBills || $pendingPayments) {
-                return back()->with('warning', 'Periode belum dapat ditutup karena masih ada tagihan atau pembayaran yang belum lunas.');
+            $readings = MeterReading::query()->with('waterMeter')
+                ->whereYear('reading_date', $tahun)->whereMonth('reading_date', $bulan)
+                ->whereHas('waterMeter', fn ($query) => $query->where('status', 'active')->whereHas('user', fn ($user) => $user->where('role', 'masyarakat')))
+                ->orderBy('reading_date')->get()->groupBy('water_meter_id')->map(fn ($rows) => $rows->last());
+            $createdBills = DB::transaction(function () use ($readings, $periode, $bendahara, $period) {
+                $created = 0;
+                foreach ($readings as $reading) {
+                    $alreadyExists = WaterBill::query()->where('water_meter_id', $reading->water_meter_id)
+                        ->where('billing_period', $periode)->exists();
+                    $bill = app(BillingService::class)->createBillFromReading($reading, $bendahara->id);
+                    if (!$alreadyExists && $bill) {
+                        $created++;
+                    }
+                }
+                if (WaterBill::query()->where('billing_period', $periode)->exists()) {
+                    $period->update(['status' => 'closed', 'closed_by' => $bendahara->id, 'closed_at' => now()]);
+                }
+                return $created;
+            });
+            if (WaterBill::query()->where('billing_period', $periode)->doesntExist()) {
+                return back()->with('warning', 'Belum ada pencatatan meter yang disetujui untuk periode ini. Tagihan belum dibuat.');
             }
-            $period->update(['status' => 'closed', 'closed_by' => $bendahara->id, 'closed_at' => now()]);
             $nextPeriod = Carbon::create($tahun, $bulan, 1)->addMonth();
             return redirect()->route('bendahara.pembayaran', ['tahun' => $nextPeriod->year, 'bulan' => $nextPeriod->month])
-                ->with('success', "Periode {$periode} telah ditutup. Periode berikutnya siap diaktifkan.");
+                ->with('success', "Periode {$periode} ditutup. {$createdBills} tagihan baru dibuat dari meter yang disetujui.");
         }
 
         if (BillingPeriod::query()->where('status', 'active')->exists()) {
@@ -475,10 +483,6 @@ class RekapController extends Controller
             abort_unless($lastPeriod->status === 'closed', 422, 'Tutup periode sebelumnya terlebih dahulu.');
             $next = Carbon::create((int) $lastPeriod->year, (int) $lastPeriod->month, 1)->addMonth();
             abort_unless($next->format('Y-m') === $periode, 422, 'Periode yang dibuka harus bulan setelah periode terakhir.');
-            $previousUnpaid = WaterBill::query()->where('billing_period', $lastPeriod->billing_period)->where('status', '!=', 'paid')->exists();
-            if ($previousUnpaid) {
-                return back()->with('warning', 'Selesaikan semua tagihan periode sebelumnya sebelum membuka periode baru.');
-            }
         } elseif ($periode !== '2026-09') {
             abort(422, 'Periode awal simulasi adalah September 2026.');
         }

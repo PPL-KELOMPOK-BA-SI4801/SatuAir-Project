@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Masyarakat;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\WaterBill;
-use App\Models\BillingPeriod;
 use App\Models\User;
 use App\Notifications\ResidentPaymentSubmitted;
 use Illuminate\Http\Request;
@@ -42,7 +41,6 @@ class PaymentController extends Controller
         $bill = WaterBill::where('user_id', $user->id)
             ->where('status', 'unpaid')
             ->findOrFail($billId);
-        abort_unless(BillingPeriod::query()->where('billing_period', $bill->billing_period)->where('status', 'active')->exists(), 403, 'Pembayaran hanya tersedia untuk periode aktif.');
 
         $existingPayment = Payment::where('user_id', $user->id)
             ->where('status', 'pending')
@@ -85,7 +83,6 @@ class PaymentController extends Controller
             $bill = WaterBill::where('user_id', $user->id)
                 ->where('status', 'unpaid')
                 ->lockForUpdate()->findOrFail($request->water_bill_id);
-            abort_unless(BillingPeriod::query()->where('billing_period', $bill->billing_period)->where('status', 'active')->exists(), 403, 'Pembayaran hanya tersedia untuk periode aktif.');
 
             $existingPayment = Payment::where('water_bill_id', $bill->id)
                 ->where('status', 'pending')->latest()->first();
@@ -166,7 +163,6 @@ class PaymentController extends Controller
         abort_unless($user->role === 'masyarakat', 403);
 
         $payment = Payment::with('waterBill')->where('user_id', $user->id)->findOrFail($id);
-        abort_unless(BillingPeriod::query()->where('billing_period', $payment->waterBill?->billing_period)->where('status', 'active')->exists(), 403, 'Pembayaran hanya tersedia untuk periode aktif.');
         if ($payment->status !== 'pending') {
             return redirect()->route('masyarakat.bills.show', $payment->water_bill_id)
                 ->with('error', 'Pembayaran ini sudah diproses.');
@@ -176,8 +172,6 @@ class PaymentController extends Controller
             $lockedPayment = Payment::query()->where('user_id', $user->id)->lockForUpdate()->findOrFail($id);
             $bill = WaterBill::query()->whereKey($lockedPayment->water_bill_id)->lockForUpdate()->firstOrFail();
             abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah tidak dapat dibayar.');
-            abort_unless(BillingPeriod::query()->where('billing_period', $bill->billing_period)->where('status', 'active')->exists(), 403, 'Pembayaran hanya tersedia untuk periode aktif.');
-
             if ($lockedPayment->status !== 'pending' || $lockedPayment->paid_at) {
                 return;
             }
