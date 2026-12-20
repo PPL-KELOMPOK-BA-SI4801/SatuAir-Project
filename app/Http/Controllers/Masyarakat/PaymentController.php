@@ -3,18 +3,14 @@
 namespace App\Http\Controllers\Masyarakat;
 
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
-use App\Models\WaterBill;
 use App\Models\User;
-use App\Notifications\ResidentPaymentSubmitted;
+use App\Services\ResidentPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class PaymentController extends Controller
 {
-    protected const PAYMENT_METHODS = [
+    private const PAYMENT_METHODS = [
         'qris'          => 'QRIS',
         'va_bri'        => 'Virtual Account BRI',
         'va_bca'        => 'Virtual Account BCA',
@@ -30,228 +26,116 @@ class PaymentController extends Controller
         'linkaja'       => 'LinkAja',
     ];
 
-    /**
-     * Tampilkan halaman pilih metode pembayaran ala MyTelkomsel.
-     */
-    public function create($billId)
+    public function __construct(private readonly ResidentPaymentService $payments)
     {
-        $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
+    }
 
-        $bill = WaterBill::where('user_id', $user->id)
-            ->where('status', 'unpaid')
-            ->findOrFail($billId);
+    /** Tampilkan pilihan metode pembayaran untuk tagihan yang dapat dibayar. */
+    public function create(int $billId)
+    {
+        $user = $this->resident();
+        $bill = $this->payments->payableBill($user, $billId);
+        $existing = $this->payments->pendingPayment($user, $bill);
 
-        $existingPayment = Payment::where('user_id', $user->id)
-            ->where('status', 'pending')
-            ->whereHas('waterBill', fn ($query) => $query->whereKey($billId))
-            ->latest()
-            ->first();
-        if ($existingPayment && $existingPayment->paid_at) {
+        if ($existing?->paid_at) {
             return redirect()->route('masyarakat.bills.show', $billId)
                 ->with('success', 'Pembayaran Anda sedang menunggu konfirmasi bendahara.');
         }
-        if ($existingPayment) {
-            return redirect()->route('masyarakat.payments.instruction', $existingPayment->id);
+
+        if ($existing) {
+            return redirect()->route('masyarakat.payments.instruction', $existing->id);
         }
 
-        $paymentMethods = self::PAYMENT_METHODS;
-
-        return view('masyarakat.payments.create', compact('bill', 'user', 'paymentMethods'));
+        return view('masyarakat.payments.create', [
+            'bill' => $bill,
+            'user' => $user,
+            'paymentMethods' => self::PAYMENT_METHODS,
+        ]);
     }
 
-    /**
-     * Proses pembuatan pembayaran.
-     */
+    /** Validasi pilihan metode lalu buat transaksi pembayaran. */
     public function store(Request $request)
     {
-        $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
-
-        $request->validate([
-            'water_bill_id'  => ['required', 'exists:water_bills,id'],
+        $user = $this->resident();
+        $data = $request->validate([
+            'water_bill_id' => ['required', 'exists:water_bills,id'],
             'payment_method' => ['required', 'string', 'in:' . implode(',', array_keys(self::PAYMENT_METHODS))],
         ], [
-            'water_bill_id.required'  => 'Tagihan wajib dipilih.',
-            'water_bill_id.exists'    => 'Tagihan tidak ditemukan.',
+            'water_bill_id.required' => 'Tagihan wajib dipilih.',
+            'water_bill_id.exists' => 'Tagihan tidak ditemukan.',
             'payment_method.required' => 'Metode pembayaran wajib dipilih.',
         ]);
 
-        // Kunci baris yang sama dengan koreksi PBI-09 agar nominal tidak berubah
-        // bersamaan dengan pembuatan pembayaran.
-        return DB::transaction(function () use ($request, $user) {
-            $bill = WaterBill::where('user_id', $user->id)
-                ->where('status', 'unpaid')
-                ->lockForUpdate()->findOrFail($request->water_bill_id);
+        $bill = $this->payments->payableBill($user, (int) $data['water_bill_id']);
+        $existing = $this->payments->pendingPayment($user, $bill);
 
-            $existingPayment = Payment::where('water_bill_id', $bill->id)
-                ->where('status', 'pending')->latest()->first();
-            if ($existingPayment) {
-                return $existingPayment->paid_at
-                    ? redirect()->route('masyarakat.bills.show', $bill->id)->with('success', 'Pembayaran Anda sedang menunggu konfirmasi bendahara.')
-                    : redirect()->route('masyarakat.payments.instruction', $existingPayment->id);
-            }
-
-            $method = $request->payment_method;
-            $adminFee = str_starts_with($method, 'va_') ? 1000 : 0;
-            $totalPay = $bill->total_amount + $adminFee;
-            $refNumber = 'PAY-' . date('Ymd') . '-' . strtoupper(Str::random(6));
-
-            // Generate nomor VA dinamis
-            $vaNumber = null;
-            if (str_starts_with($method, 'va_')) {
-                $bankPrefix = match($method) {
-                    'va_bri'     => '1019 2000',
-                    'va_bca'     => '3901 0081',
-                    'va_mandiri' => '8890 8021',
-                    'va_bni'     => '8277 0019',
-                    'va_bjb'     => '0011 0023',
-                    'va_bsi'     => '9002 0014',
-                    default      => '9988 0001',
-                };
-                $vaNumber = $bankPrefix . ' ' . str_pad($user->id, 4, '0', STR_PAD_LEFT) . ' ' . str_pad($bill->id, 4, '0', STR_PAD_LEFT);
-            }
-
-            $payment = Payment::create([
-                'water_bill_id'    => $bill->id,
-                'user_id'          => $user->id,
-                'amount'           => $totalPay,
-                'payment_method'   => $method,
-                'payment_proof'    => null,
-                'reference_number' => $refNumber,
-                'transaction_id'   => 'TRX-' . strtoupper(Str::random(8)),
-                'status'           => 'pending',
-                'paid_at'          => null,
-                'notes'            => $vaNumber ? json_encode(['va_number' => $vaNumber]) : null,
-            ]);
-
-            return redirect()->route('masyarakat.payments.instruction', $payment->id);
-        }, 3);
-    }
-
-    /**
-     * Tampilan Menunggu Pembayaran & Panduan Pembayaran (ala MyTelkomsel Gambar 1).
-     */
-    public function instruction($id)
-    {
-        $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
-
-        $payment = Payment::where('user_id', $user->id)
-            ->with('waterBill')
-            ->findOrFail($id);
-
-        $vaNumber = null;
-        if ($payment->notes && str_contains($payment->notes, 'va_number')) {
-            $decoded = json_decode($payment->notes, true);
-            $vaNumber = $decoded['va_number'] ?? null;
+        if ($existing) {
+            return $existing->paid_at
+                ? redirect()->route('masyarakat.bills.show', $bill->id)
+                    ->with('success', 'Pembayaran Anda sedang menunggu konfirmasi bendahara.')
+                : redirect()->route('masyarakat.payments.instruction', $existing->id);
         }
 
-        if (!$vaNumber && str_starts_with($payment->payment_method, 'va_')) {
-            $vaNumber = '1019 2000 ' . str_pad($payment->user_id, 4, '0', STR_PAD_LEFT) . ' ' . str_pad($payment->water_bill_id, 4, '0', STR_PAD_LEFT);
-        }
+        $payment = $this->payments->create($user, $bill, $data['payment_method']);
 
-        return view('masyarakat.payments.instruction', compact('payment', 'vaNumber'));
+        return redirect()->route('masyarakat.payments.instruction', $payment->id);
     }
 
-    /**
-     * Tombol Simulasi Pembayaran Berhasil untuk pengujian / demo seketika.
-     */
-    public function simulateSuccess($id)
+    /** Tampilkan instruksi pembayaran yang dimiliki masyarakat yang login. */
+    public function instruction(int $id)
     {
-        $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
+        $user = $this->resident();
+        $payment = $this->payments->ownedPayment($user, $id);
 
-        $payment = Payment::with('waterBill')->where('user_id', $user->id)->findOrFail($id);
-        if ($payment->status !== 'pending') {
+        return view('masyarakat.payments.instruction', [
+            'payment' => $payment,
+            'vaNumber' => $this->payments->virtualAccount($payment),
+        ]);
+    }
+
+    /** Tandai simulasi pembayaran telah dikirim untuk konfirmasi Bendahara. */
+    public function simulateSuccess(int $id)
+    {
+        $user = $this->resident();
+        $billId = $this->payments->submit($user, $id);
+
+        if ($billId === null) {
+            $payment = $this->payments->ownedPayment($user, $id);
+
             return redirect()->route('masyarakat.bills.show', $payment->water_bill_id)
                 ->with('error', 'Pembayaran ini sudah diproses.');
         }
 
-        DB::transaction(function () use ($id, $user) {
-            $lockedPayment = Payment::query()->where('user_id', $user->id)->lockForUpdate()->findOrFail($id);
-            $bill = WaterBill::query()->whereKey($lockedPayment->water_bill_id)->lockForUpdate()->firstOrFail();
-            abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah tidak dapat dibayar.');
-            if ($lockedPayment->status !== 'pending' || $lockedPayment->paid_at) {
-                return;
-            }
-            $lockedPayment->update(['paid_at' => now()]);
-            User::query()->where('role', 'bendahara')->get()->each(function (User $bendahara) use ($lockedPayment) {
-                $bendahara->notify(new ResidentPaymentSubmitted($lockedPayment));
-            });
-        });
-
-        return redirect()
-            ->route('masyarakat.bills.show', $payment->water_bill_id)
+        return redirect()->route('masyarakat.bills.show', $billId)
             ->with('success', 'Pembayaran berhasil dikirim dan sedang menunggu konfirmasi bendahara.');
     }
 
-    /**
-     * Batalkan pembayaran yang masih pending (belum dibayar)
-     * agar tidak muncul di riwayat dan warga bisa pilih metode lain.
-     */
-    public function cancel($id)
+    /** Batalkan transaksi yang belum dikirim agar metode lain dapat dipilih. */
+    public function cancel(int $id)
     {
-        $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
+        $billId = $this->payments->cancel($this->resident(), $id);
 
-        $billId = DB::transaction(function () use ($id, $user) {
-            $payment = Payment::query()
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->findOrFail($id);
-            $bill = WaterBill::query()->whereKey($payment->water_bill_id)->lockForUpdate()->firstOrFail();
-
-            abort_unless($payment->status === 'pending' && $payment->paid_at === null, 422, 'Pembayaran ini sudah tidak dapat dibatalkan.');
-            abort_unless($bill->status === 'unpaid', 422, 'Tagihan ini sudah tidak dapat dibatalkan.');
-
-            $payment->update(['status' => 'cancelled']);
-
-            return $bill->id;
-        }, 3);
-
-        return redirect()
-            ->route('masyarakat.bills.show', $billId)
+        return redirect()->route('masyarakat.bills.show', $billId)
             ->with('success', 'Pembayaran dibatalkan. Anda dapat memilih metode pembayaran lain.');
     }
 
-    /**
-     * Halaman Riwayat Transaksi Pembayaran Warga.
-     */
+    /** Tampilkan riwayat pembayaran masyarakat yang login. */
     public function history(Request $request)
     {
+        $history = $this->payments->history($this->resident(), $request);
+
+        return view('masyarakat.payments.history', [
+            'payments' => $history['payments'],
+            'paymentMethods' => self::PAYMENT_METHODS,
+            'years' => $history['years'],
+        ]);
+    }
+
+    private function resident(): User
+    {
         $user = Auth::user();
-        abort_unless($user->role === 'masyarakat', 403);
+        abort_unless($user instanceof User && $user->role === 'masyarakat', 403);
 
-        $query = Payment::where('user_id', $user->id)
-            ->with('waterBill');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('method')) {
-            $query->where('payment_method', $request->method);
-        }
-
-        if ($request->filled('year')) {
-            $query->whereYear('created_at', $request->year);
-        }
-
-        $payments = $query->orderBy('created_at', 'desc')
-            ->paginate(10)
-            ->appends($request->query());
-
-        $paymentMethods = self::PAYMENT_METHODS;
-
-        $years = Payment::where('user_id', $user->id)
-            ->get()
-            ->map(function ($p) {
-                return $p->created_at ? $p->created_at->format('Y') : date('Y');
-            })
-            ->unique()
-            ->values();
-
-        return view('masyarakat.payments.history', compact('payments', 'paymentMethods', 'years'));
+        return $user;
     }
 }

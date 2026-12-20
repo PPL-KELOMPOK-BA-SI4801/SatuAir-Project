@@ -1,263 +1,176 @@
-# SatuAir
+# SatuAir — Sistem Manajemen Air Bersih Digital
 
-Aplikasi layanan air BUMDes berbasis Laravel. README ini menjadi panduan anggota
-kelompok untuk menyiapkan dan menjalankan automatic testing Laravel Dusk pada Windows.
+**SatuAir** adalah platform digital terpadu untuk pengelolaan air bersih Desa Cibodas, dikembangkan oleh BUMDes Karya Mandiri. Sistem ini mencakup pencatatan meter, pembayaran tagihan digital (QRIS, GoPay, Dana, OVO, transfer bank), dan penanganan pengaduan.
 
-Paket pengujian Sprint 1 berisi **51 test case untuk 7 PBI**, mengikuti deskripsi Jira tim.
-Nomor fitur PBI dan key Jira berbeda; opsi `-Group` selalu menggunakan **key Jira**.
+---
 
-Sprint 2: PBI-21 — Daftar dan rincian tunggakan dapat dibuka
-melalui **Rekap → Tunggakan** oleh Bendahara. Menggunakan tabel yang sudah ada.
-Tujuh tes browser PBI-21 dijalankan dengan `php artisan dusk --group=PBI-22 --browse`
-(key Jira **PBI-22**). Rincian kebutuhan dan skenario tersedia pada issue Jira PBI-22.
-Pencarian tunggakan menerima nama/ID seperti `CUST-00002`, menolak input yang
-hanya angka, dan menerima maksimal 120 karakter (tepat 120 valid, 121 ditolak).
+## 🔑 Akun Demo
 
-PBI 22 — Surat tagihan (key Jira **PBI-23**) menyediakan CRUD draf,
-penerbitan, riwayat, dan cetak A4 melalui **Rekap → Surat Tagihan**.
-Buat surat dari rincian tunggakan pelanggan. Setelah menarik kode, jalankan
-`php artisan migrate` untuk menambahkan `billing_notices` dan `billing_notice_items`.
-Kop surat menggunakan `BUMDES_NAME` dan `BUMDES_ADDRESS` pada `.env` lokal;
-isi sesuai identitas BUMDes sebelum menerbitkan surat resmi. Isi surat terbit
-disimpan sebagai snapshot sehingga cetak ulang tidak mengikuti perubahan data sumber.
-Jalankan tujuh TC dengan `php artisan dusk --group=PBI-23 --browse`.
-Dialog cetak/Save as PDF diperiksa manual; Dusk memeriksa isi halaman cetak.
+Semua akun demo menggunakan password: `password123`
 
-Pembatalan draf menghapus surat dan rinciannya secara permanen; tagihan sumber
-tetap tersimpan. Surat terbit tetap dikunci. Kolom `deleted_at` dipertahankan untuk
-kompatibilitas data lama; draf yang dibatalkan sebelum perubahan ini tidak dibersihkan otomatis.
+Login hanya membutuhkan **Email** dan **Password** (pilih peran akun di tab login).  
+Nomor HP sudah terdaftar di database — hanya dibutuhkan saat registrasi akun baru.
 
-## 1. Prasyarat
+| Peran | Email | Password | No. HP |
+|---|---|---|---|
+| Bendahara (Pengurus BUMDes) | `bendahara@gmail.com` | `password123` | 081234567890 |
+| Petugas PAB | `petugas@gmail.com` | `password123` | 081234567891 |
+| Warga (Rina Marlina) | `rina@gmail.com` | `password123` | 081234567892 |
+| Warga (Budi Santoso) | `budi@gmail.com` | `password123` | 081234567893 |
 
-- Windows dengan PowerShell, Git, dan Composer.
-- PHP CLI **8.2 atau lebih baru** dengan ekstensi yang dibutuhkan Composer, termasuk
-  `pdo_mysql`, `curl`, `mbstring`, `fileinfo`, `zip`, `dom`, dan `xml`.
-- Google Chrome terpasang.
-- MySQL pada XAMPP aktif di `127.0.0.1:3306`. Apache tidak diperlukan oleh runner Dusk.
-- Akses internet untuk instalasi dependency/ChromeDriver serta aset Tailwind,
-  Alpine.js, dan font yang masih menggunakan CDN pada aplikasi.
+> **Catatan:** Akun demo tidak ditampilkan di UI. Gunakan tabel di atas untuk login.
 
-Periksa terminal yang dipakai:
+---
 
-```powershell
-php -v
-composer --version
-git --version
-where.exe php
-```
+## ⚙️ Instalasi & Setup
 
-Pengujian pada laporan telah dijalankan dengan PHP 8.4.27, Laravel 12, Dusk 8.8,
-dan MariaDB XAMPP 10.4.32. Hasil pada laptop masing-masing tetap perlu diverifikasi.
+```bash
+# 1. Clone & masuk ke direktori
+cd satuair
 
-## 2. Ambil kode dan pasang dependency
-
-Jika belum memiliki repository:
-
-```powershell
-git clone https://github.com/PPL-KELOMPOK-BA-SI4801/SatuAir-Project.git
-cd SatuAir-Project
-```
-
-Jika sudah memiliki repository, simpan perubahan lokal terlebih dahulu sebelum
-berpindah branch. Dari folder repository, ambil versi `main` terbaru:
-
-```powershell
-git fetch origin
-git switch main
-git pull --ff-only origin main
-```
-
-Lalu jalankan dari **root repository**, yaitu folder yang berisi file `artisan`:
-
-```powershell
+# 2. Install dependencies
 composer install
 
-# Hanya membuat konfigurasi bila .env belum tersedia.
-if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-    php artisan key:generate
-}
+# 3. Copy environment file
+cp .env.example .env
+php artisan key:generate
 
-php artisan dusk:chrome-driver --detect
+# 4. Konfigurasi database di .env, lalu jalankan migrasi & seeder pada database baru
+php artisan migrate:fresh --seed
+
+# Jika database sudah berisi data, jalankan migrasi dan seed hak akses tanpa mengulang data demo
+php artisan migrate --force
+php artisan db:seed --class=AccessControlSeeder --force
+
+# 5. Jalankan server
+php artisan serve
 ```
 
-Gunakan `composer install` beserta dependency development; Dusk berada pada
-`require-dev`. Tidak perlu menyalin `vendor`, `node_modules`, `.env`, atau file
-database dari laptop anggota lain. Halaman yang diuji saat ini memakai aset CDN,
-sehingga setup Dusk ini tidak membutuhkan `npm run dev`.
+---
 
-## 3. Database percobaan
+## 🧪 Menjalankan Test
 
-Nyalakan **MySQL** di XAMPP Control Panel. Runner memakai konfigurasi berikut:
+```bash
+php artisan test
+# Menjalankan tes fitur, termasuk login, registrasi, dan pembatasan hak akses
+```
 
-| Pengaturan | Nilai bawaan |
+---
+
+## 🏗️ Struktur Peran
+
+| Peran | Akses |
 |---|---|
-| Koneksi | MySQL / MariaDB |
-| Host | `127.0.0.1` |
-| Port MySQL | `3306` |
-| Database pengujian | **`satuair_dusk_jira`** |
-| Username | `root` |
-| Password | Kosong |
-| Server aplikasi pengujian | `http://127.0.0.1:8002` |
+| **Bendahara** | Dashboard bendahara BUMDes, rekapitulasi keuangan & kas masuk, tutup buku tahunan, konfirmasi pembayaran, monitoring pengaduan |
+| **Petugas PAB** | Catat bacaan meter fisik, pencatatan pembayaran tunai di posko/kantor, tindak lanjut pengaduan teknis warga |
+| **Masyarakat/Warga** | Lihat & bayar tagihan air (QRIS, VA Bank BRI/BCA/Mandiri/BNI/BSI/BJB, E-Wallet GoPay/DANA/OVO/ShopeePay/LinkAja), buat pengaduan gangguan |
 
-Runner akan **membuat database uji bila belum ada**, menjalankan migration di
-database tersebut, dan menyiapkan data contoh untuk setiap test case. Tidak perlu
-mengimpor SQL atau menjalankan seeder secara manual untuk Dusk.
+---
 
-**Isi `satuair_dusk_jira` direset sebelum setiap test case. Jangan menyimpan data
-kerja di database ini.** Database aplikasi biasa, misalnya `satuair`, tetap terpisah.
-Runner tidak mengganti file `.env` dan tidak menjalankan `migrate:fresh` pada
-database kerja. Pengaturan koneksi tes berlaku hanya pada proses pengujian.
 
-Jika akun MySQL lokal memakai username/password berbeda, atur pada terminal yang
-sama sebelum menjalankan tes:
 
-```powershell
-$env:DUSK_DB_USERNAME = "username_mysql_anda"
-$env:DUSK_DB_PASSWORD = "password_mysql_anda"
-```
+### 1. Bendahara menyiapkan periode dan tagihan
 
-Akun tersebut harus memiliki izin membuat database uji dan menjalankan migration
-serta reset tabel di dalamnya. Host dan port mengikuti tabel di atas.
+Bendahara masuk menggunakan akun Bendahara (`bendahara@gmail.com`), lalu:
 
-Data contoh otomatis meliputi Bendahara, Petugas, dua pelanggan, permission,
-periode aktif bulan berjalan, dan pencatatan sesuai kebutuhan kasus. Data ini
-dibuat di database uji; akun pada database kerja tidak digunakan untuk login tes.
+1. Membuka **Rekap** untuk memantau pemasukan dan status buku per bulan.
+2. Membuka **Pembayaran** untuk memilih tahun dan bulan serta melihat catatan meter, pemakaian, nominal tagihan, dan status setiap warga.
+3. Memperbarui meter atau tarif warga melalui menu **Pengguna** bila diperlukan.
 
-## 4. Menjalankan seluruh automatic testing
+Perhitungan tagihan menggunakan rumus:
 
-Jalankan langsung dari root repository, sesuai perintah pada modul praktikum:
+**Pemakaian meter × tarif per m³ + biaya administrasi**
 
-```powershell
-php artisan dusk --browse
-```
+Pada simulasi awal, periode **September 2026** aktif. Tarif Rp0 berarti biaya pemakaian menjadi nol; tagihan hanya menyisakan biaya administrasi. Pastikan tarif benar sebelum menyimpan perubahan.
 
-Chrome akan terbuka dan digerakkan otomatis dengan jeda **1.000 ms antar aksi**.
-Bootstrap khusus Dusk menyalakan server uji pada port 8002 dan menutupnya ketika selesai.
-Tidak perlu menjalankan `php artisan serve` untuk tes ini. Aplikasi kerja pada
-port 8000 boleh tetap berjalan.
+### 2. Petugas mencatat meter
 
-Untuk PBI-21 saja (key Jira PBI-22):
+Petugas masuk menggunakan akun Petugas, lalu membuka **Catat Meter**. Petugas memilih meter warga dan mencatat angka meter terbaru. Sistem menghitung pemakaian dari selisih angka meter dan membuat tagihan untuk periode yang sedang aktif. Tagihan itu kemudian muncul di akun warga.
 
-```powershell
-php artisan dusk --group=PBI-22 --browse
-```
+Bendahara juga dapat memperbarui angka meter dan tarif melalui **Pengguna**. Untuk tagihan baru, periode harus aktif terlebih dahulu.
 
-Untuk satu skenario memakai flag filter pada modul:
+### 3. Warga melihat dan membayar tagihan
 
-```powershell
-php artisan dusk --filter=test_tc01_daftar_pelanggan_dikelompokkan_dan_total_tunggakan_benar --browse
-```
+Warga masuk menggunakan akunnya, lalu membuka **Tagihan Air**. Tagihan pada periode aktif tampil dengan status **Menunggu Pembayaran**. Warga memilih **Bayar**, memilih metode pembayaran (QRIS, VA Bank, E-Wallet), lalu menyelesaikan proses pembayaran.
 
-Ini perintah bawaan Laravel Dusk, tanpa menjalankan script PowerShell.
-`phpunit.dusk.xml` memuat `tests/Browser/bootstrap.php` untuk menyiapkan koneksi,
-server, dan pelindung reset database uji. `--browse` membuka Chrome yang terlihat;
-tanpa flag tersebut konfigurasi proyek ini juga memakai browser terlihat secara
-bawaan. Jeda satu detik sudah otomatis, tidak memerlukan pengaturan terminal.
+Pembayaran pada aplikasi ini masih berupa **simulasi**, belum terhubung ke transaksi bank atau penyedia pembayaran sungguhan. Setelah Warga menekan simulasi berhasil, pembayaran tersimpan dengan status **Menunggu Konfirmasi** dan notifikasi dibuat untuk Bendahara.
 
-## 5. Command automatic testing setiap PBI
+### 4. Bendahara mengonfirmasi pembayaran
 
-Tabel berikut adalah paket Sprint 1. Perintah tanpa `--group` menjalankan semua
-file browser pada versi repository, termasuk tes tambahan Sprint 2.
+Bendahara membuka notifikasi pembayaran atau halaman **Pembayaran**, meninjau data warga dan nominal yang dikirim, lalu menekan **Konfirmasi Pembayaran**. Setelah dikonfirmasi:
 
-| Anggota | Nomor fitur | Key Jira / grup Dusk | Jumlah tes |
-|---|---|---|---:|
-| Saptya | PBI-01 Registrasi, login, logout Masyarakat | `PBI-7` | 7 |
-| Saptya | PBI-02 Pengaturan hak akses | `PBI-8` | 8 |
-| Niswah | PBI-11 Riwayat input meter | `PBI-3` | 2 |
-| Zahwah | PBI-05 Filter pengguna berdasarkan peran | `PBI-9` | 8 |
-| Zahwah | PBI-06 Melihat dan mengubah detail pelanggan | `PBI-10` | 8 |
-| Fadhil | PBI-09 Menghitung selisih angka meter | `PBI-1` | 9 |
-| Fadhil | PBI-10 Pemeriksaan pemakaian sebelum tagihan | `PBI-2` | 9 |
-| **Total** | | | **51** |
+- Status pembayaran menjadi **Lunas / Dikonfirmasi**.
+- Tagihan warga ditandai lunas.
+- Pendapatan terverifikasi masuk ke Rekap.
 
-Pilih dan jalankan command sesuai PBI yang ingin diuji:
+Pembayaran dilakukan oleh Warga. Bendahara bertugas memantau dan mengonfirmasi pembayaran.
 
-```powershell
-# Saptya: PBI-01, key Jira PBI-7
-php artisan dusk --group=PBI-7 --browse
+### 5. Warga mengirim pengaduan, Petugas menindaklanjuti
 
-# Saptya: PBI-02, key Jira PBI-8
-php artisan dusk --group=PBI-8 --browse
+Jika mengalami gangguan air, Warga membuka **Pengaduan**, mengisi kategori, lokasi, dan keterangan, lalu mengirim laporan. Sistem membuat nomor tiket dan memberi status awal **Menunggu**.
 
-# Niswah: PBI-11, key Jira PBI-3
-php artisan dusk --group=PBI-3 --browse
+Petugas membuka menu **Pengaduan**, melihat laporan yang ditugaskan kepadanya atau yang belum ditugaskan, lalu memperbarui status—misalnya **Diverifikasi**, **Diproses**, atau **Selesai**—beserta catatan dan foto bila diperlukan. Warga dapat melihat perkembangan laporan dan riwayat tindak lanjut. Bendahara dapat memantau daftar pengaduan.
 
-# Zahwah: PBI-05, key Jira PBI-9
-php artisan dusk --group=PBI-9 --browse
+### 6. Menutup September dan membuka Oktober
 
-# Zahwah: PBI-06, key Jira PBI-10
-php artisan dusk --group=PBI-10 --browse
+Bendahara hanya dapat menutup periode setelah seluruh meter warga memiliki tagihan dan semua tagihan periode tersebut lunas. Setelah September ditutup:
 
-# Fadhil: PBI-09, key Jira PBI-1
-php artisan dusk --group=PBI-1 --browse
+1. Status September berubah menjadi **Ditutup** dan tidak lagi menjadi periode pembayaran aktif.
+2. Bendahara membuka periode berikutnya, yaitu **Oktober**.
+3. Bendahara atau Petugas memperbarui catatan meter warga untuk Oktober.
+4. Sistem membuat tagihan Oktober dan menampilkannya kepada Warga dengan status awal **Menunggu Pembayaran**.
 
-# Fadhil: PBI-10, key Jira PBI-2
-php artisan dusk --group=PBI-2 --browse
-```
+**Ringkasnya:** Bendahara mengaktifkan periode → Petugas/Bendahara mencatat meter → Warga melihat dan membayar tagihan → Bendahara menerima notifikasi dan mengonfirmasi → Bendahara menutup periode setelah lunas → periode berikutnya dibuka → proses berulang.
 
-Beberapa PBI dapat digabung dalam satu run. Contoh seluruh tes Fadhil:
+---
 
-```powershell
-php artisan dusk --group="PBI-1,PBI-2" --browse
-```
 
-Untuk menjalankan satu kasus dan melihat data akhirnya di phpMyAdmin:
 
-```powershell
-php artisan dusk --group=PBI-1 --filter=test_tc02_meter_342 --browse
-```
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-Sesudah kasus ini selesai, pilih database `satuair_dusk_jira` pada phpMyAdmin.
-Tabel `meter_readings` memuat meter awal `317.00` dan meter akhir `342.00` untuk
-pencatatan baru. Hasil pemakaian adalah `25.00`. Run berikutnya akan mereset fixture.
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-## 6. Membaca hasil dan bukti Jira
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-Tes berhasil jika terminal menampilkan semua kasus lulus, tanpa failed/error/skipped,
-dan ringkasan seperti `OK (51 tests, 392 assertions)` untuk paket lengkap yang
-tercatat pada laporan. Jumlah assertion dapat berubah jika tes diperbarui.
-Pada kasus negatif, penolakan input/akses yang benar berarti **tes lulus**.
+## Learning Laravel
 
-| Bukti | Lokasi |
-|---|---|
-| Kode tes per PBI | `tests/Browser/*Test.php` |
-| Screenshot per kasus | `tests/Browser/screenshots/PBI-<key>-TC<nomor>.png` |
-| Screenshot ketika gagal | `tests/Browser/screenshots/failure-*.png` |
-| Hasil tes | Terminal tempat `php artisan dusk` dijalankan |
-| Laporan JUnit opsional | Tambahkan `--log-junit=tests/Browser/artifacts/junit.xml` |
-| Log server uji | `tests/Browser/artifacts/server-<waktu>.*.log` |
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
 
-Screenshot dan log dibuat pada laptop yang menjalankan tes dan diabaikan Git.
-Untuk bukti Jira, unggah hasil run yang lulus sesuai key dan TC masing-masing.
-Folder cache, session, compiled views, database lokal, dan dependency tidak ikut
-dibagikan melalui Git. Placeholder `.gitignore` tetap menjaga struktur folder.
+If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
-Tes server Unit/Feature adalah suite terpisah dari browser Dusk:
+## Laravel Sponsors
 
-```powershell
-php vendor/bin/phpunit --do-not-cache-result
-```
+We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
 
-## 7. Kendala umum
+### Premium Partners
 
-| Kendala | Penanganan |
-|---|---|
-| `php` / Composer tidak ditemukan atau versi PHP tidak cocok | Periksa `where.exe php`, PATH, versi PHP, dan ekstensi pada PHP CLI yang aktif. |
-| `could not find driver` | Aktifkan `pdo_mysql` pada PHP CLI yang dipakai terminal. |
-| MySQL menolak koneksi | Nyalakan MySQL XAMPP di port 3306; periksa kredensial `DUSK_DB_USERNAME` / `DUSK_DB_PASSWORD`. |
-| ChromeDriver tidak cocok dengan Chrome | Jalankan kembali `php artisan dusk:chrome-driver --detect` setelah Chrome diperbarui. |
-| Port 8002 sudah dipakai | Hentikan server uji sebelumnya. Jangan menyalakan dua run Dusk bersamaan. |
-| File `run.lock` sedang dipakai | Ada run Dusk yang belum selesai. Tutup melalui terminal run tersebut sebelum memulai run baru. |
-| Login/tab role atau styling tidak dimuat | Periksa internet dan akses CDN Alpine.js/Tailwind. |
-| Ada `.env.dusk` / `.env.dusk.local` | Konfigurasi tes sudah otomatis. File tersebut tidak diperlukan; Laravel Dusk standar dapat menukar `.env` jika file itu tersedia. |
-| Pesan guard database | Jalankan `php artisan dusk` dari root proyek dengan `phpunit.dusk.xml`; nama database tes harus tepat `satuair_dusk_jira`. |
-| Tes gagal | Baca log terminal, screenshot `failure-*`, dan log server. Jangan mengganti hasil yang diharapkan hanya agar lulus. |
+- **[Vehikl](https://vehikl.com)**
+- **[Tighten Co.](https://tighten.co)**
+- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
+- **[64 Robots](https://64robots.com)**
+- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
+- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
+- **[Redberry](https://redberry.international/laravel-development)**
+- **[Active Logic](https://activelogic.com)**
 
-## Dokumentasi lanjutan
+## Contributing
 
-- [Rincian tes dan pemetaan Jira](docs/laravel-dusk-tim.md).
-- [Hasil pengujian yang sudah dijalankan](docs/hasil-dusk-tim.md).
-- [Setup MySQL aplikasi kerja](docs/database-mysql-lokal.md), terpisah dari database Dusk.
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
 
-Laravel adalah framework open source berlisensi [MIT](https://opensource.org/licenses/MIT).
+## Code of Conduct
+
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+
+## Security Vulnerabilities
+
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+
+## License
+
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
