@@ -9,10 +9,8 @@ use App\Http\Controllers\Masyarakat\BillController as MasyarakatBillController;
 use App\Http\Controllers\Masyarakat\PaymentController as MasyarakatPaymentController;
 use App\Http\Controllers\Masyarakat\ComplaintController as MasyarakatComplaintController;
 use App\Http\Controllers\Masyarakat\ProfileController as MasyarakatProfileController;
-use App\Http\Controllers\Masyarakat\MeterHistoryController as MasyarakatMeterHistoryController;
 use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
 use App\Http\Controllers\Petugas\MeterReadingController as PetugasMeterReadingController;
-use App\Http\Controllers\Petugas\MeterReadingCorrectionController;
 use App\Http\Controllers\Petugas\PaymentController as PetugasPaymentController;
 use App\Http\Controllers\Petugas\ComplaintController as PetugasComplaintController;
 use App\Http\Controllers\Bendahara\DashboardController as BendaharaDashboardController;
@@ -20,10 +18,6 @@ use App\Http\Controllers\Bendahara\RekapController as BendaharaRekapController;
 use App\Http\Controllers\Bendahara\UserController as BendaharaUserController;
 use App\Http\Controllers\Bendahara\ComplaintController as BendaharaComplaintController;
 use App\Http\Controllers\Bendahara\AccessControlController;
-use App\Http\Controllers\Bendahara\MeterReadingReviewController;
-use App\Http\Controllers\Bendahara\ArrearsController;
-use App\Http\Controllers\Bendahara\BillingNoticeController;
-use App\Http\Controllers\Bendahara\LayananController as BendaharaLayananController;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,34 +38,18 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
-// Kompatibilitas pencatatan yang sudah dibuat pada branch PBI-09.
-require __DIR__.'/meter.php';
-
 // Fallback for navbar 'profil.index'
 Route::middleware('auth')->get('/profil', function () {
     $user = auth()->user();
     if ($user->role === 'masyarakat') {
         return redirect()->route('masyarakat.profile.show');
     }
-    if ($user->role === 'bendahara') {
-        return redirect()->route('bendahara.profile.edit');
-    }
     return redirect()->back();
 })->name('profil.index');
-
-Route::middleware(['auth', 'role:bendahara'])
-    ->prefix('bendahara')->name('bendahara.')
-    ->group(function () {
-        Route::get('/profil', [BendaharaUserController::class, 'editOwnProfile'])->name('profile.edit');
-        Route::put('/profil', [BendaharaUserController::class, 'updateOwnProfile'])->name('profile.update');
-    });
 
 // Masyarakat Routes
 Route::middleware(['auth', 'role:masyarakat', 'permission:resident.use'])->prefix('masyarakat')->name('masyarakat.')->group(function () {
     Route::get('/dashboard', [MasyarakatDashboardController::class, 'index'])->name('dashboard');
-
-    // Riwayat pencatatan meter
-    Route::get('/meter-history', [MasyarakatMeterHistoryController::class, 'index'])->name('meter-history.index');
 
     // Tagihan Air
     Route::get('/bills', [MasyarakatBillController::class, 'index'])->name('bills.index');
@@ -104,11 +82,6 @@ Route::middleware(['auth', 'role:petugas', 'permission:field.manage'])->prefix('
     Route::get('/meters/{id}/catat', [PetugasMeterReadingController::class, 'create'])->name('meters.create');
     Route::post('/meters', [PetugasMeterReadingController::class, 'store'])->name('meters.store');
 
-    Route::get('/readings/{reading}', [MeterReadingCorrectionController::class, 'show'])->whereNumber('reading')->name('readings.show');
-    Route::get('/readings/{reading}/edit', [MeterReadingCorrectionController::class, 'edit'])->whereNumber('reading')->name('readings.edit');
-    Route::patch('/readings/{reading}', [MeterReadingCorrectionController::class, 'update'])->whereNumber('reading')->name('readings.update');
-    Route::post('/readings/{reading}/cancel', [MeterReadingCorrectionController::class, 'cancel'])->whereNumber('reading')->name('readings.cancel');
-
     Route::get('/payments', [PetugasPaymentController::class, 'index'])->name('payments.index');
     Route::post('/payments/kantor', [PetugasPaymentController::class, 'storeOffice'])->name('payments.office');
     Route::get('/payments/{id}', [PetugasPaymentController::class, 'show'])->name('payments.show');
@@ -120,43 +93,16 @@ Route::middleware(['auth', 'role:petugas', 'permission:field.manage'])->prefix('
 
 // Bendahara Routes
 Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->prefix('bendahara')->name('bendahara.')->group(function () {
-    Route::get('/pemeriksaan', [MeterReadingReviewController::class, 'index'])->name('reviews.index');
-    Route::get('/pemeriksaan/pencatatan/{reading}', [MeterReadingReviewController::class, 'reading'])->whereNumber('reading')->name('reviews.reading');
-    Route::get('/pemeriksaan/pencatatan/{reading}/buat', [MeterReadingReviewController::class, 'create'])->whereNumber('reading')->name('reviews.create');
-    Route::post('/pemeriksaan/pencatatan/{reading}', [MeterReadingReviewController::class, 'store'])->whereNumber('reading')->name('reviews.store');
-    Route::get('/pemeriksaan/{review}', [MeterReadingReviewController::class, 'show'])->whereNumber('review')->name('reviews.show');
-    Route::get('/pemeriksaan/{review}/edit', [MeterReadingReviewController::class, 'edit'])->whereNumber('review')->name('reviews.edit');
-    Route::patch('/pemeriksaan/{review}', [MeterReadingReviewController::class, 'update'])->whereNumber('review')->name('reviews.update');
-    Route::delete('/pemeriksaan/{review}', [MeterReadingReviewController::class, 'destroy'])->whereNumber('review')->name('reviews.destroy');
-    Route::post('/pemeriksaan/{review}/finalisasi', [MeterReadingReviewController::class, 'finalize'])->whereNumber('review')->name('reviews.finalize');
     Route::get('/dashboard', [BendaharaDashboardController::class, 'index'])->name('dashboard')->middleware('permission:dashboard.bendahara');
     Route::get('/rekap', [BendaharaRekapController::class, 'index'])->name('rekap.index');
-    Route::get('/rekap/tunggakan', [ArrearsController::class, 'index'])->name('rekap.tunggakan.index');
-    Route::get('/rekap/tunggakan/{customer}', [ArrearsController::class, 'show'])->whereNumber('customer')->name('rekap.tunggakan.show');
-    Route::get('/rekap/tunggakan/{customer}/surat/buat', [BillingNoticeController::class, 'create'])->whereNumber('customer')->name('rekap.surat.create');
-    Route::post('/rekap/tunggakan/{customer}/surat', [BillingNoticeController::class, 'store'])->whereNumber('customer')->name('rekap.surat.store');
-    Route::get('/rekap/surat', [BillingNoticeController::class, 'index'])->name('rekap.surat.index');
-    Route::get('/rekap/surat/{notice}', [BillingNoticeController::class, 'show'])->whereNumber('notice')->name('rekap.surat.show');
-    Route::get('/rekap/surat/{notice}/edit', [BillingNoticeController::class, 'edit'])->whereNumber('notice')->name('rekap.surat.edit');
-    Route::patch('/rekap/surat/{notice}', [BillingNoticeController::class, 'update'])->whereNumber('notice')->name('rekap.surat.update');
-    Route::delete('/rekap/surat/{notice}', [BillingNoticeController::class, 'destroy'])->whereNumber('notice')->name('rekap.surat.destroy');
-    Route::post('/rekap/surat/{notice}/terbitkan', [BillingNoticeController::class, 'issue'])->whereNumber('notice')->name('rekap.surat.issue');
-    Route::get('/rekap/surat/{notice}/cetak', [BillingNoticeController::class, 'print'])->whereNumber('notice')->name('rekap.surat.print');
     Route::post('/rekap/lock', [BendaharaRekapController::class, 'lock'])->name('rekap.lock');
     Route::get('/pembayaran', [BendaharaRekapController::class, 'pembayaran'])->name('pembayaran');
     Route::post('/pembayaran', [BendaharaRekapController::class, 'storePembayaran'])->name('pembayaran.store');
     Route::get('/notifikasi', [BendaharaRekapController::class, 'notifications'])->name('notifications.index');
     Route::get('/pengguna', [BendaharaUserController::class, 'index'])->name('pengguna.index')->middleware('permission:users.manage');
-    Route::get('/pengguna/{user}', [BendaharaUserController::class, 'showCustomer'])->name('pengguna.show')->middleware('permission:users.manage');
-    Route::get('/pengguna/{user}/profil/edit', [BendaharaUserController::class, 'editCustomerProfile'])->name('pengguna.profile.edit')->middleware('permission:users.manage');
-    Route::put('/pengguna/{user}/profil', [BendaharaUserController::class, 'updateCustomerProfile'])->name('pengguna.profile.update')->middleware('permission:users.manage');
     Route::get('/pengguna/{user}/edit', [BendaharaUserController::class, 'edit'])->name('pengguna.edit')->middleware('permission:users.manage');
     Route::put('/pengguna/{user}', [BendaharaUserController::class, 'update'])->name('pengguna.update')->middleware('permission:users.manage');
     Route::get('/pengaduan', [BendaharaComplaintController::class, 'index'])->name('complaints.index');
-
-    // PBI-24: Pemutusan & penyambungan kembali layanan pelanggan
-    Route::get('/layanan', [BendaharaLayananController::class, 'index'])->name('layanan.index');
-    Route::patch('/layanan/{meterId}', [BendaharaLayananController::class, 'update'])->whereNumber('meterId')->name('layanan.update');
 });
 
 Route::middleware(['auth', 'role:bendahara', 'permission:access.manage'])

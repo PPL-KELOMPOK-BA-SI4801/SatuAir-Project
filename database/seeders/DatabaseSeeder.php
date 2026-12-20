@@ -13,7 +13,6 @@ use App\Models\WaterBill;
 use App\Models\Payment;
 use App\Models\Complaint;
 use App\Models\ComplaintUpdate;
-use App\Models\Expense;
 
 class DatabaseSeeder extends Seeder
 {
@@ -205,7 +204,6 @@ class DatabaseSeeder extends Seeder
 
                 // Buat meter reading record agar tercatat pembacaan meteran fisik
                 MeterReading::create([
-                    'requires_review' => false,
                     'water_meter_id' => $meterObj->id,
                     'reading_value' => $currentVal,
                     'previous_value' => $prev,
@@ -233,29 +231,6 @@ class DatabaseSeeder extends Seeder
                     ]);
                 }
             }
-        }
-
-        // 6b. Data pengeluaran BUMDes (PBI-23 Rekap Pendapatan & Pengeluaran)
-        $expenseItems = [
-            ['2025-03-05', 'Pembelian kaporit untuk bak penampung', 350000],
-            ['2025-08-12', 'Perbaikan pompa air sumur dalam', 1250000],
-            ['2026-01-08', 'Tagihan listrik pompa Januari', 425000],
-            ['2026-02-10', 'Pembelian pipa PVC 1/2 inch (20 batang)', 600000],
-            ['2026-03-07', 'Tagihan listrik pompa Maret', 410000],
-            ['2026-04-15', 'Honor petugas pencatat meter', 500000],
-            ['2026-05-20', 'Pembelian kaporit untuk bak penampung', 375000],
-            ['2026-06-11', 'Penggantian filter pasir Dusun I', 800000],
-            ['2026-07-09', 'Tagihan listrik pompa Juli', 430000],
-            ['2026-08-18', 'Honor petugas pencatat meter', 500000],
-        ];
-
-        foreach ($expenseItems as [$date, $description, $amount]) {
-            Expense::create([
-                'expense_date' => $date,
-                'description' => $description,
-                'amount' => $amount,
-                'created_by' => $bendahara->id,
-            ]);
         }
 
         // 7. Buat Pengaduan Gangguan Simulasi
