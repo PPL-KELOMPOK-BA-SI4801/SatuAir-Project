@@ -116,6 +116,7 @@
                                             'verified' => 'bg-emerald-100 text-emerald-800',
                                             'pending' => 'bg-amber-100 text-amber-800',
                                             'rejected' => 'bg-rose-100 text-rose-800',
+                                            'cancelled' => 'bg-gray-100 text-gray-600',
                                             default => 'bg-gray-100 text-gray-800',
                                         };
                                         $statusLabel = match(true) {
@@ -123,6 +124,7 @@
                                             $payment->status === 'pending' && $payment->paid_at => 'Menunggu Konfirmasi',
                                             $payment->status === 'pending' => 'Menunggu Pembayaran',
                                             $payment->status === 'rejected' => 'Ditolak',
+                                            $payment->status === 'cancelled' => 'Dibatalkan',
                                             default => $payment->status,
                                         };
                                     @endphp
@@ -133,7 +135,7 @@
                                 <td class="py-3.5 px-4 text-right">
                                     <div class="flex items-center justify-end gap-1">
                                         @if($payment->status === 'pending' && !$payment->paid_at)
-                                            <form method="POST" action="{{ route('masyarakat.payments.cancel', $payment->id) }}" onsubmit="return confirm('Batalkan pembayaran ini? Riwayat pembayaran ini akan hilang dan tagihan akan kembali ke belum lunas.')" style="display:inline">
+                                            <form method="POST" action="{{ route('masyarakat.payments.cancel', $payment->id) }}" onsubmit="return confirm('Batalkan pembayaran ini? Transaksi akan tersimpan di riwayat sebagai dibatalkan.')" style="display:inline">
                                                 @csrf
                                                 <button type="submit" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[10px] border border-rose-200 rounded transition">
                                                     Batalkan
@@ -162,6 +164,7 @@
                                     'verified' => 'bg-emerald-100 text-emerald-800',
                                     'pending' => 'bg-amber-100 text-amber-800',
                                     'rejected' => 'bg-rose-100 text-rose-800',
+                                    'cancelled' => 'bg-gray-100 text-gray-600',
                                     default => 'bg-gray-100 text-gray-800',
                                 };
                                 $statusLabel = match(true) {
@@ -169,6 +172,7 @@
                                     $payment->status === 'pending' && $payment->paid_at => 'Menunggu Konfirmasi',
                                     $payment->status === 'pending' => 'Menunggu Pembayaran',
                                     $payment->status === 'rejected' => 'Ditolak',
+                                    $payment->status === 'cancelled' => 'Dibatalkan',
                                     default => $payment->status,
                                 };
                             @endphp
@@ -199,7 +203,7 @@
                                     Rincian Tagihan &rarr;
                                 </a>
                                 @if($payment->status === 'pending' && !$payment->paid_at)
-                                    <form method="POST" action="{{ route('masyarakat.payments.cancel', $payment->id) }}" onsubmit="return confirm('Batalkan pembayaran ini? Riwayat pembayaran ini akan hilang dan tagihan akan kembali ke belum lunas.')" style="display:inline">
+                                    <form method="POST" action="{{ route('masyarakat.payments.cancel', $payment->id) }}" onsubmit="return confirm('Batalkan pembayaran ini? Transaksi akan tersimpan di riwayat sebagai dibatalkan.')" style="display:inline">
                                         @csrf
                                         <button type="submit" class="text-xs font-bold text-rose-600 hover:text-rose-700 mt-1">
                                             Batalkan

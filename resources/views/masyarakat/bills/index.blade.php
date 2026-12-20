@@ -102,11 +102,13 @@
                                             && ($activePeriod ? $isBeforeActivePeriod : true);
                                         $badgeClasses = match(true) {
                                             $bill->status === 'paid' => 'bg-emerald-100 text-emerald-800',
+                                            $bill->payment?->status === 'rejected' => 'bg-rose-100 text-rose-800',
                                             $isLate => 'bg-rose-100 text-rose-800',
                                             in_array($bill->status, ['unpaid', 'overdue'], true) => 'bg-amber-100 text-amber-800',
                                             default => 'bg-gray-100 text-gray-800',
                                         };
                                         $statusLabel = match(true) {
+                                            $bill->payment?->status === 'rejected' => 'Pembayaran Ditolak',
                                             $bill->status === 'paid' => 'Lunas',
                                             $bill->payment?->status === 'pending' && $bill->payment?->paid_at => 'Menunggu Konfirmasi',
                                             $bill->payment?->status === 'pending' => 'Menunggu Pembayaran',
@@ -118,12 +120,15 @@
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badgeClasses }}">
                                         {{ $statusLabel }}
                                     </span>
+                                    @if($bill->payment?->status === 'rejected' && $bill->payment?->notes)
+                                        <p class="mt-1 text-xs text-rose-700">Alasan: {{ $bill->payment->notes }}</p>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-4 text-right space-x-1">
                                     <a href="{{ route('masyarakat.bills.show', $bill->id) }}" class="inline-flex items-center px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg text-xs transition">
                                         Rincian
                                     </a>
-                                    @if($bill->status === 'unpaid' && $bill->payment?->paid_at)
+                                    @if($bill->status === 'unpaid' && $bill->payment?->status === 'pending' && $bill->payment?->paid_at)
                                         <span class="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-700 font-semibold rounded-lg text-xs">Menunggu Konfirmasi</span>
                                     @elseif($bill->status === 'unpaid' && $bill->payment?->status === 'pending')
                                         <a href="{{ route('masyarakat.payments.instruction', $bill->payment->id) }}" class="inline-flex items-center px-3 py-1 bg-amber-100 text-amber-800 font-bold rounded-lg text-xs">Lanjutkan</a>
@@ -152,11 +157,13 @@
                                     && ($activePeriod ? $isBeforeActivePeriod : true);
                                 $badgeClasses = match(true) {
                                     $bill->status === 'paid' => 'bg-emerald-100 text-emerald-800',
+                                    $bill->payment?->status === 'rejected' => 'bg-rose-100 text-rose-800',
                                     $isLate => 'bg-rose-100 text-rose-800',
                                     in_array($bill->status, ['unpaid', 'overdue'], true) => 'bg-amber-100 text-amber-800',
                                     default => 'bg-gray-100 text-gray-800',
                                 };
                                 $statusLabel = match(true) {
+                                    $bill->payment?->status === 'rejected' => 'Pembayaran Ditolak',
                                     $bill->payment?->status === 'pending' && $bill->payment?->paid_at => 'Menunggu Konfirmasi',
                                     $bill->payment?->status === 'pending' => 'Menunggu Pembayaran',
                                     $bill->status === 'paid' => 'Lunas',
@@ -168,6 +175,9 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badgeClasses }}">
                                 {{ $statusLabel }}
                             </span>
+                            @if($bill->payment?->status === 'rejected' && $bill->payment?->notes)
+                                <p class="mt-1 text-xs text-rose-700">Alasan: {{ $bill->payment->notes }}</p>
+                            @endif
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-xs text-gray-600 bg-[#F5F7FA] p-3 rounded-xl">
                             <div>
@@ -187,7 +197,7 @@
                             <a href="{{ route('masyarakat.bills.show', $bill->id) }}" class="flex-1 text-center py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-xs transition">
                                 Rincian
                             </a>
-                            @if($bill->status === 'unpaid' && $bill->payment?->paid_at)
+                            @if($bill->status === 'unpaid' && $bill->payment?->status === 'pending' && $bill->payment?->paid_at)
                                 <span class="flex-1 text-center py-2 bg-blue-50 text-blue-700 font-semibold rounded-xl text-xs">Menunggu Konfirmasi</span>
                             @elseif($bill->status === 'unpaid' && $bill->payment?->status === 'pending')
                                 <a href="{{ route('masyarakat.payments.instruction', $bill->payment->id) }}" class="flex-1 text-center py-2 bg-amber-100 text-amber-800 font-bold rounded-xl text-xs">Lanjutkan Pembayaran</a>
