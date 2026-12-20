@@ -7,15 +7,43 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
-use App\Models\Concerns\DefinesAttributeConfiguration;
 
 class Payment extends Model
 {
-    use HasFactory, DefinesAttributeConfiguration;
+    use HasFactory;
 
-    protected static function attributeConfigurationKey(): string
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'water_bill_id',
+        'user_id',
+        'amount',
+        'payment_method',
+        'payment_proof',
+        'transaction_id',
+        'reference_number',
+        'status',
+        'verified_by',
+        'verified_at',
+        'notes',
+        'paid_at',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        return 'model_attributes.payment';
+        return [
+            'amount' => 'decimal:2',
+            'verified_at' => 'datetime',
+            'paid_at' => 'datetime',
+        ];
     }
 
     // ==================== Boot ====================
@@ -78,4 +106,3 @@ class Payment extends Model
         return $query->where('status', 'verified');
     }
 }
-

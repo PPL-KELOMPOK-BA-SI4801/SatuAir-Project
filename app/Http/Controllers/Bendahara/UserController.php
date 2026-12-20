@@ -12,7 +12,10 @@ use App\Services\BillingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Database\QueryException;
+use Throwable;
 
 class UserController extends Controller
 {
@@ -37,9 +40,95 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->paginate(20)->withQueryString();
+        try {
+            $users = $query->paginate(20)->withQueryString();
+        } catch (QueryException $exception) {
+            report($exception);
+            return response()->view('errors.database', ['message' => 'Data pengguna gagal dimuat. Silakan coba lagi.'], 503);
+        }
 
         return view('bendahara.users.index', compact('users'));
+    }
+
+    public function showCustomer(string $user)
+    {
+        $user = $this->findCustomer($user);
+
+        return view('lihat-edit-pelanggan', [
+            'customer' => $user,
+            'editable' => false,
+            'ownProfile' => false,
+        ]);
+    }
+
+    public function editCustomerProfile(string $user)
+    {
+        $user = $this->findCustomer($user);
+
+        return view('lihat-edit-pelanggan', [
+            'customer' => $user,
+            'editable' => true,
+            'ownProfile' => false,
+        ]);
+    }
+
+    public function updateCustomerProfile(Request $request, string $user)
+    {
+        $user = $this->findCustomer($user);
+        $validated = $this->validatedProfile($request, $user);
+        try {
+            $user->update($validated);
+        } catch (Throwable $exception) {
+            report($exception);
+            return redirect()->route('bendahara.pengguna.profile.edit', $user)
+                ->withInput($request->only(['name', 'email', 'phone', 'address']))
+                ->withErrors(['save' => 'Gagal menyimpan data pelanggan. Silakan coba lagi.']);
+        }
+
+        return redirect()->route('bendahara.pengguna.show', $user)
+            ->with('success', 'Data pelanggan berhasil diperbarui.');
+    }
+
+    public function editOwnProfile()
+    {
+        abort_unless(Auth::user()?->role === 'bendahara', 403, 'Akses ditolak.');
+
+        return view('lihat-edit-pelanggan', [
+            'customer' => Auth::user(),
+            'editable' => true,
+            'ownProfile' => true,
+        ]);
+    }
+
+    public function updateOwnProfile(Request $request)
+    {
+        $user = Auth::user();
+        abort_unless($user?->role === 'bendahara', 403, 'Akses ditolak.');
+        $user->update($this->validatedProfile($request, $user));
+
+        return redirect()->route('bendahara.profile.edit')
+            ->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    private function findCustomer(string $id): User
+    {
+        abort_unless(Auth::user()?->role === 'bendahara', 403, 'Akses ditolak.');
+        $customer = User::query()->where('role', 'masyarakat')->find($id);
+        if (! $customer) {
+            abort(response()->view('errors.customer-not-found', status: 404));
+        }
+
+        return $customer;
+    }
+
+    private function validatedProfile(Request $request, User $user): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'regex:/^[0-9+\-\s()]+$/', 'min:8', 'max:30'],
+            'address' => ['nullable', 'string', 'max:1000'],
+        ], ['phone.regex' => 'Nomor telepon hanya boleh berisi angka.']);
     }
 
     /**
@@ -67,128 +156,89 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $this->authorizeUserManagement($user);
+        if (Auth::user()?->role !== 'bendahara') {
+            abort(403, 'Akses ditolak.');
+        }
+
+        if (!in_array($user->role, ['masyarakat', 'petugas'])) {
+            abort(403, 'Hanya warga dan petugas yang dapat diedit.');
+        }
 
         if ($user->role === 'masyarakat') {
-            return $this->updateResidentMeterAndTariff($request, $user);
-        }
-
-        return $this->updateOfficerProfile($request, $user);
-    }
-
-    private function authorizeUserManagement(User $user): void
-    {
-        abort_unless(Auth::user()?->role === 'bendahara', 403, 'Akses ditolak.');
-        abort_unless(in_array($user->role, ['masyarakat', 'petugas'], true), 403, 'Hanya warga dan petugas yang dapat diedit.');
-    }
-
-    private function updateResidentMeterAndTariff(Request $request, User $user)
-    {
-        $validated = $request->validate([
-            'current_reading' => ['required', 'numeric', 'min:0'],
-            'tarif_per_m3'    => ['required', 'numeric', 'min:0'],
-        ]);
-
-        $bendahara = Auth::user();
-        $meter = $this->findOrCreateWaterMeter($user);
-        $currentReading = (float) $validated['current_reading'];
-        $previousValue = (float) ($meter->latestReading?->reading_value ?? 0);
-
-        if ($currentReading < $previousValue) {
-            return back()->withInput()->withErrors([
-                'current_reading' => 'Angka meter tidak boleh lebih kecil dari pencatatan sebelumnya (' . $previousValue . ').',
-            ]);
-        }
-
-        $activePeriod = BillingPeriod::query()->where('status', 'active')->first();
-
-        if ($activePeriod) {
-            $reading = $this->saveReadingForPeriod($meter, $currentReading, $previousValue, $activePeriod, $bendahara);
-            app(BillingService::class)->createBillFromReading($reading, $bendahara->id);
-        }
-
-        $rate = (float) $validated['tarif_per_m3'];
-        $this->updateUnpaidBillsForPeriod($user, $activePeriod, $rate);
-
-        return back()->with('success', "Meter & tarif untuk {$user->name} berhasil diupdate. Pembacaan baru: {$currentReading} m³, Tarif: Rp " . number_format($rate, 0, ',', '.') . ' / m³.');
-    }
-
-    private function findOrCreateWaterMeter(User $user): WaterMeter
-    {
-        return $user->waterMeters()->first() ?? WaterMeter::create([
-            'user_id'      => $user->id,
-            'meter_number' => 'MTR-' . strtoupper(Str::random(6)),
-            'area_id'      => null,
-            'location'     => null,
-            'status'       => 'active',
-        ]);
-    }
-
-    private function saveReadingForPeriod(
-        WaterMeter $meter,
-        float $currentReading,
-        float $previousValue,
-        BillingPeriod $period,
-        User $bendahara
-    ): MeterReading {
-        $readingDate = Carbon::create((int) $period->year, (int) $period->month, 10);
-        if ($readingDate->isFuture()) {
-            $readingDate = now();
-        }
-
-        $reading = MeterReading::query()
-            ->where('water_meter_id', $meter->id)
-            ->whereYear('reading_date', $period->year)
-            ->whereMonth('reading_date', $period->month)
-            ->latest('reading_date')
-            ->first();
-
-        if ($reading) {
-            $reading->update([
-                'reading_value' => $currentReading,
-                'recorded_by'   => $bendahara->id,
-                'notes'         => 'Diupdate oleh bendahara via Manajemen Pengguna',
+            $request->validate([
+                'current_reading' => ['required', 'numeric', 'min:0'],
+                'tarif_per_m3'    => ['required', 'numeric', 'min:0'],
             ]);
 
-            return $reading;
-        }
+            $bendahara = Auth::user();
 
-        return MeterReading::create([
-            'water_meter_id' => $meter->id,
-            'reading_value'  => $currentReading,
-            'previous_value' => $previousValue,
-            'reading_date'   => $readingDate->toDateString(),
-            'recorded_by'    => $bendahara->id,
-            'notes'          => 'Diupdate oleh bendahara via Manajemen Pengguna',
-        ]);
-    }
-
-    private function updateUnpaidBillsForPeriod(User $user, ?BillingPeriod $period, float $rate): void
-    {
-        $user->waterBills()
-            ->where('status', 'unpaid')
-            ->when($period, fn ($query) => $query->where('billing_period', $period->billing_period))
-            ->get()
-            ->each(function (WaterBill $bill) use ($rate): void {
-                $bill->update([
-                    'rate_per_m3' => $rate,
-                    'total_amount' => ((float) $bill->usage_m3 * $rate) + (float) $bill->admin_fee,
+            // Ambil atau buat water meter untuk user
+            $meter = $user->waterMeters()->first();
+            if (!$meter) {
+                $meter = WaterMeter::create([
+                    'user_id'    => $user->id,
+                    'meter_number' => 'MTR-' . strtoupper(Str::random(6)),
+                    'area_id'    => null,
+                    'location'   => null,
+                    'status'     => 'active',
                 ]);
-            });
-    }
+            }
 
-    private function updateOfficerProfile(Request $request, User $user)
-    {
-        $validated = $request->validate([
+            // Simpan pembacaan meter baru
+            $currentReading = (float) $request->current_reading;
+            $previousValue = (float) ($meter->latestReading?->reading_value ?? 0);
+            if ($currentReading < $previousValue) {
+                return back()->withInput()->withErrors(['current_reading' => 'Angka meter tidak boleh lebih kecil dari pencatatan sebelumnya (' . $previousValue . ').']);
+            }
+            $activePeriod = BillingPeriod::query()->where('status', 'active')->first();
+
+            if ($activePeriod) {
+                $readingDate = Carbon::create((int) $activePeriod->year, (int) $activePeriod->month, 10);
+                if ($readingDate->isFuture()) {
+                    $readingDate = now();
+                }
+                $reading = MeterReading::query()->where('water_meter_id', $meter->id)
+                    ->whereYear('reading_date', $activePeriod->year)->whereMonth('reading_date', $activePeriod->month)
+                    ->latest('reading_date')->first();
+                if ($reading) {
+                    if (($reading->requires_review || $reading->verified_at) && (float) $reading->reading_value !== $currentReading) {
+                        return back()->withInput()->withErrors(['current_reading' => 'Angka pencatatan yang memerlukan pemeriksaan tidak dapat diubah melalui Manajemen Pengguna. Gunakan alur koreksi Petugas.']);
+                    }
+                    if (! $reading->requires_review && ! $reading->verified_at) {
+                        $reading->update(['reading_value' => $currentReading, 'recorded_by' => $bendahara->id, 'notes' => 'Diupdate oleh bendahara via Manajemen Pengguna']);
+                    }
+                } else {
+                    $reading = MeterReading::create([
+                        'water_meter_id' => $meter->id,
+                        'reading_value'  => $currentReading,
+                        'previous_value' => $previousValue,
+                        'reading_date'   => $readingDate->toDateString(),
+                        'recorded_by'    => $bendahara->id,
+                        'notes'          => 'Diupdate oleh bendahara via Manajemen Pengguna',
+                    ]);
+                }
+                app(BillingService::class)->createBillFromReading($reading, $bendahara->id);
+            }
+
+            $user->waterBills()->where('status', 'unpaid')->when($activePeriod, fn ($query) => $query->where('billing_period', $activePeriod->billing_period))->get()->each(function (WaterBill $bill) use ($request) {
+                $rate = (float) $request->tarif_per_m3;
+                $bill->update(['rate_per_m3' => $rate, 'total_amount' => ((float) $bill->usage_m3 * $rate) + (float) $bill->admin_fee]);
+            });
+
+            return back()->with('success', "Meter & tarif untuk {$user->name} berhasil diupdate. Pembacaan baru: {$currentReading} m³, Tarif: Rp " . number_format($request->tarif_per_m3, 0, ',', '.') . " / m³.");
+        }
+
+        // Petugas: update profil
+        $request->validate([
             'name'  => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
         $user->update([
-            'name'  => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
+            'name'  => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
         ]);
 
         return back()->with('success', "Data petugas {$user->name} berhasil diupdate.");
