@@ -19,7 +19,9 @@ class ArrearsTest extends TestCase
     use RefreshDatabase;
 
     private User $bendahara;
+
     private User $budi;
+
     private User $rina;
 
     protected function setUp(): void
@@ -210,6 +212,7 @@ class ArrearsTest extends TestCase
             'periode array' => [['period' => ['2026-10']], 'period'],
             'pencarian array' => [['search' => ['Budi']], 'search'],
             'pencarian panjang' => [['search' => str_repeat('x', 121)], 'search'],
+            'pencarian angka saja' => [['search' => '4548677'], 'search'],
             'halaman negatif' => [['page' => -1], 'page'],
             'halaman terlalu besar' => [['page' => '9223372036854775807'], 'page'],
             'halaman daftar tidak valid' => [['list_page' => 'abc'], 'list_page'],
@@ -223,6 +226,26 @@ class ArrearsTest extends TestCase
             ->assertRedirect($this->index())->assertSessionHasErrors($field);
         $this->from($this->detail($this->budi))->get($this->detail($this->budi, $filters))
             ->assertRedirect($this->detail($this->budi))->assertSessionHasErrors($field);
+    }
+
+    public function test_search_length_boundary_and_customer_code_remain_valid(): void
+    {
+        $this->bill($this->budi);
+        $this->actingAs($this->bendahara)->get($this->index(['search' => str_repeat('x', 120)]))
+            ->assertOk()->assertSessionHasNoErrors();
+        $this->get($this->index(['search' => 'CUST-00002']))->assertOk()
+            ->assertViewHas('customers', fn ($rows) => $rows->total() === 1);
+    }
+
+    public function test_invalid_search_redirects_to_clean_url_and_displays_error_without_loop(): void
+    {
+        foreach (['4548677' => 'Pencarian tidak boleh hanya angka.', str_repeat('x', 121) => 'Pencarian maksimal 120 karakter.'] as $search => $message) {
+            $invalidUrl = $this->index(['search' => (string) $search]);
+            $this->actingAs($this->bendahara)->from($invalidUrl)->get($invalidUrl)
+                ->assertRedirect($this->index())->assertSessionHasErrors('search');
+            $this->get($this->index())->assertOk()->assertSee($message)
+                ->assertSee('value="'.e($search).'"', false);
+        }
     }
 
     public function test_routes_require_login_bendahara_role_and_finance_permission(): void
