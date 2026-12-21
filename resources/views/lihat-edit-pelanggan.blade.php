@@ -61,6 +61,9 @@
                 <h1 id="page-title">{{ ($ownProfile ?? false) ? 'Profil Saya' : ($editable ? 'Edit Data Pelanggan' : 'Detail Pelanggan') }}</h1>
                 <span class="badge">{{ ucfirst($customer->role) }}</span>
             </div>
+            @if(!($editable ?? false) && !($ownProfile ?? false))
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px"><a class="button" href="{{ route('bendahara.customer-groups.edit', $customer) }}">Ubah Golongan →</a><a class="button secondary" href="{{ route('bendahara.customer-groups.audit') }}">Audit Log Golongan</a></div>
+            @endif
             @if($editable)<form action="{{ ($ownProfile ?? false) ? route('bendahara.profile.update') : route('bendahara.pengguna.profile.update', $customer) }}" method="post">
                 @csrf
                 @method('PUT')

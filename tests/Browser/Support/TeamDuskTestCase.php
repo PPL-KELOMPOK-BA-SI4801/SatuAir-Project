@@ -77,7 +77,7 @@ abstract class TeamDuskTestCase extends DuskTestCase
             DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
         $this->seed(AccessControlSeeder::class);
-        $this->bendahara = $this->account('Pak Hendra', 'bendahara', 'admin@gmail.com');
+        $this->bendahara = $this->account('Pak Hendra', 'bendahara', 'bendahara@gmail.com');
         $this->petugas = $this->account('Ahmad Fauzi', 'petugas', 'petugas@gmail.com');
         $this->rina = $this->account('Rina Marlina', 'masyarakat', 'rina@gmail.com', 'CUST-00001');
         $this->budi = $this->account('Budi Santoso', 'masyarakat', 'budi@gmail.com', 'CUST-00002');

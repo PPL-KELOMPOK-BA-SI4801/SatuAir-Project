@@ -21,6 +21,7 @@ class WaterBill extends Model
      */
     protected $fillable = [
         'user_id',
+        'customer_group_id',
         'water_meter_id',
         'billing_period',
         'previous_reading',
@@ -28,6 +29,7 @@ class WaterBill extends Model
         'usage_m3',
         'rate_per_m3',
         'admin_fee',
+        'abonemen',
         'total_amount',
         'due_date',
         'status',
@@ -50,6 +52,7 @@ class WaterBill extends Model
             'usage_m3' => 'decimal:2',
             'rate_per_m3' => 'decimal:2',
             'admin_fee' => 'decimal:2',
+            'abonemen' => 'decimal:2',
             'total_amount' => 'decimal:2',
         ];
     }
@@ -62,6 +65,11 @@ class WaterBill extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customerGroup(): BelongsTo
+    {
+        return $this->belongsTo(TariffCategory::class, 'customer_group_id');
     }
 
     /**

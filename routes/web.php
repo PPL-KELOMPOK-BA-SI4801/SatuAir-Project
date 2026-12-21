@@ -23,6 +23,7 @@ use App\Http\Controllers\Bendahara\AccessControlController;
 use App\Http\Controllers\Bendahara\MeterReadingReviewController;
 use App\Http\Controllers\Bendahara\ArrearsController;
 use App\Http\Controllers\Bendahara\LayananController as BendaharaLayananController;
+use App\Http\Controllers\Bendahara\CustomerGroupController;
 
 /*
 |--------------------------------------------------------------------------
@@ -137,7 +138,13 @@ Route::middleware(['auth', 'role:bendahara', 'permission:finance.manage'])->pref
     Route::post('/pembayaran', [BendaharaRekapController::class, 'storePembayaran'])->name('pembayaran.store');
     Route::get('/notifikasi', [BendaharaRekapController::class, 'notifications'])->name('notifications.index');
     Route::get('/pengguna', [BendaharaUserController::class, 'index'])->name('pengguna.index')->middleware('permission:users.manage');
+    Route::get('/pengguna/audit-log-golongan', [CustomerGroupController::class, 'audit'])->name('customer-groups.audit')->middleware('permission:users.manage');
+    Route::get('/pengguna/audit-log-golongan/{audit}', [CustomerGroupController::class, 'auditShow'])->whereNumber('audit')->name('customer-groups.audit.show')->middleware('permission:users.manage');
     Route::get('/pengguna/{user}', [BendaharaUserController::class, 'showCustomer'])->name('pengguna.show')->middleware('permission:users.manage');
+    Route::get('/pengguna/{user}/golongan/ubah', [CustomerGroupController::class, 'edit'])->name('customer-groups.edit')->middleware('permission:users.manage')->missing(fn () => response()->view('errors.customer-not-found', status: 404));
+    Route::post('/pengguna/{user}/golongan', [CustomerGroupController::class, 'store'])->name('customer-groups.store')->middleware('permission:users.manage')->missing(fn () => response()->view('errors.customer-not-found', status: 404));
+    Route::delete('/pengguna/{user}/golongan/riwayat/{history}', [CustomerGroupController::class, 'cancel'])->whereNumber('history')->name('customer-groups.cancel')->middleware('permission:users.manage')->missing(fn () => response()->view('errors.customer-not-found', status: 404));
+    Route::get('/pengguna/{user}/golongan/riwayat/{history}', [CustomerGroupController::class, 'historyShow'])->whereNumber('history')->name('customer-groups.history.show')->middleware('permission:users.manage')->missing(fn () => response()->view('errors.customer-not-found', status: 404));
     Route::get('/pengguna/{user}/profil/edit', [BendaharaUserController::class, 'editCustomerProfile'])->name('pengguna.profile.edit')->middleware('permission:users.manage');
     Route::put('/pengguna/{user}/profil', [BendaharaUserController::class, 'updateCustomerProfile'])->name('pengguna.profile.update')->middleware('permission:users.manage');
     Route::get('/pengguna/{user}/edit', [BendaharaUserController::class, 'edit'])->name('pengguna.edit')->middleware('permission:users.manage');

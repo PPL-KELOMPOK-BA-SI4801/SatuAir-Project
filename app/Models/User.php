@@ -72,6 +72,23 @@ class User extends Authenticatable
         return $this->hasMany(WaterBill::class);
     }
 
+    public function groupHistories(): HasMany
+    {
+        return $this->hasMany(CustomerGroupHistory::class)->orderByDesc('effective_period');
+    }
+
+    public function groupForPeriod(\Carbon\Carbon $period): ?TariffCategory
+    {
+        $history = $this->groupHistories()->whereDate('effective_period', '<=', $period->copy()->startOfMonth())->orderByDesc('effective_period')->first();
+        if ($history) return $history->newGroup;
+        return $this->tariffCategory()->first();
+    }
+
+    public function tariffCategory(): BelongsTo
+    {
+        return $this->belongsTo(TariffCategory::class, 'tariff_category_id');
+    }
+
     /**
      * Relasi: User memiliki banyak pembayaran.
      */
