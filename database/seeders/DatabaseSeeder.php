@@ -14,12 +14,29 @@ use App\Models\Payment;
 use App\Models\Complaint;
 use App\Models\ComplaintUpdate;
 use App\Models\Expense;
+use App\Models\TariffCategory;
+use App\Models\CustomerGroupTariff;
+use App\Models\CustomerGroupHistory;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         $this->call(AccessControlSeeder::class);
+        $groupData = [
+            'A-2' => ['Golongan A-2', 10000, 2500, [1500, 2500, 3500]],
+            'A-1' => ['Golongan A-1', 11000, 2500, [1800, 2800, 3800]],
+            'A' => ['Golongan A', 12000, 2500, [2000, 3000, 4000]],
+            'B' => ['Golongan B', 12000, 2500, [2000, 3500, 5000]],
+            'C' => ['Golongan C', 15000, 2500, [2500, 3500, 4500]],
+            'S' => ['Golongan S', 25000, 2500, [3500, 4800, 6000]],
+        ];
+        foreach ($groupData as $code => [$name, $abonemen, $admin, $prices]) {
+            $group = TariffCategory::updateOrCreate(['code' => $code], ['name' => $name, 'rate_per_m3' => $prices[0], 'admin_fee' => $admin, 'abonemen' => $abonemen, 'is_active' => true]);
+            foreach ([[0,10], [11,20], [21,null]] as $index => [$min, $max]) {
+                CustomerGroupTariff::updateOrCreate(['customer_group_id' => $group->id, 'min_usage' => $min], ['max_usage' => $max, 'price_per_m3' => $prices[$index]]);
+            }
+        }
         // 1. Buat Wilayah / Dusun Desa Cibodas
         $areas = [
             ['name' => 'Dusun I - Cibodas Krajan', 'description' => 'Wilayah pusat desa dan balai desa', 'is_active' => true],
@@ -90,6 +107,14 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'customer_id' => 'CUST-00002',
         ]);
+        $groupA = TariffCategory::where('code', 'A')->firstOrFail();
+        $groupB = TariffCategory::where('code', 'B')->firstOrFail();
+        $groupC = TariffCategory::where('code', 'C')->firstOrFail();
+        $masyarakat->update(['tariff_category_id' => $groupC->id]);
+        $wargaDua->update(['tariff_category_id' => $groupB->id]);
+        CustomerGroupHistory::firstOrCreate(['user_id' => $masyarakat->id, 'effective_period' => now()->copy()->startOfYear()->toDateString()], ['old_group_id' => null, 'new_group_id' => $groupA->id, 'notes' => 'Pendaftaran awal', 'changed_by' => $bendahara->id]);
+        CustomerGroupHistory::firstOrCreate(['user_id' => $masyarakat->id, 'effective_period' => now()->copy()->startOfYear()->addMonths(2)->startOfMonth()->toDateString()], ['old_group_id' => $groupA->id, 'new_group_id' => $groupB->id, 'notes' => 'Penyesuaian golongan pelanggan', 'changed_by' => $bendahara->id]);
+        CustomerGroupHistory::firstOrCreate(['user_id' => $masyarakat->id, 'effective_period' => now()->copy()->startOfMonth()->subMonth()->toDateString()], ['old_group_id' => $groupB->id, 'new_group_id' => $groupC->id, 'notes' => 'Pembaruan golongan sesuai verifikasi', 'changed_by' => $bendahara->id]);
 
         // 4. Buat Meteran Air Pelanggan
         $meterRina = WaterMeter::create([
@@ -125,6 +150,7 @@ class DatabaseSeeder extends Seeder
                 'user_id' => $masyarakat->id,
                 'water_meter_id' => $meterRina->id,
                 'billing_period' => $period,
+                'customer_group_id' => $groupA->id,
                 'previous_reading' => $prev,
                 'current_reading' => $curr,
                 'usage_m3' => $usage,
@@ -191,6 +217,7 @@ class DatabaseSeeder extends Seeder
                     'user_id' => $userObj->id,
                     'water_meter_id' => $meterObj->id,
                     'billing_period' => $period,
+                    'customer_group_id' => $userObj->id === $masyarakat->id ? ($m >= 11 ? $groupC->id : ($m >= 3 ? $groupB->id : $groupA->id)) : $groupB->id,
                     'previous_reading' => $prev,
                     'current_reading' => $currentVal,
                     'usage_m3' => $usage,

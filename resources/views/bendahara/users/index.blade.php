@@ -18,6 +18,7 @@
             <h1 class="text-2xl font-bold text-[#12345A]">Manajemen Pengguna</h1>
             <p class="text-sm text-gray-500 mt-1">Kelola data pelanggan, petugas, dan bendahara SatuAir.</p>
         </div>
+        <a href="{{ route('bendahara.customer-groups.audit') }}" class="inline-flex items-center rounded-xl bg-[#12345A] px-4 py-2.5 text-sm font-semibold text-white">Audit Log Golongan</a>
     </div>
 
     {{-- Filter --}}
